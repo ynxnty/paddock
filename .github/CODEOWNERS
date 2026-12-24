@@ -1,0 +1,6 @@
+# Require human owner approval for AEL specs, pins, CI gates, and canonical domain docs.
+/.ael/ @ynxnty
+/.github/ @ynxnty
+/GLOSSARY.md @ynxnty
+/docs/adr/ @ynxnty
+/docs/gt7.md @ynxnty

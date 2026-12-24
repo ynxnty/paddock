@@ -1,0 +1,144 @@
+{
+  "entities": {
+    "invariant.sqlite_wal_fk_and_rollback_safety": {
+      "verifier_symbols": {
+        "tests::db::connection.test::sqlite_connection::enables_wal_busy_timeout_and_foreign_keys": {
+          "file": "tests/db/connection.test.ts",
+          "body_hash": "b0fbadc5abf94bb182fd687c06a6c2c232178a6189350ac3325a0ed63236a9a1"
+        },
+        "tests::db::connection.test::sqlite_connection::rolls_back_immediate_transaction_on_error": {
+          "file": "tests/db/connection.test.ts",
+          "body_hash": "24e657af5b2787f64d6381ce2fefff95aaa9b3c5b5cd58d15addeacb6ef270f2"
+        }
+      }
+    },
+    "invariant.stateless_custom_id_bounds": {
+      "verifier_symbols": {
+        "tests::discord::customId.test::stateless_custom_id::rejects_malformed_custom_ids": {
+          "file": "tests/discord/customId.test.ts",
+          "body_hash": "36978c0f1a24e8b4b5c79d0a6d045ca51f3d840d174b614a3e4b5a31cf87deb0"
+        },
+        "tests::discord::customId.test::stateless_custom_id::round_trips_domain_action_id_and_arg": {
+          "file": "tests/discord/customId.test.ts",
+          "body_hash": "2cd7079fd5164e7dec9b7d24e138d3d59b23ef9bbc1f3bfe740fc3c34f81ff93"
+        }
+      }
+    },
+    "invariant.unique_course_ids_in_map_config": {
+      "verifier_symbols": {
+        "tests::config::config.test::config_validation::parses_valid_map_yaml_with_per_course_record_holder_roles": {
+          "file": "tests/config/config.test.ts",
+          "body_hash": "0bd7fd54d9b8d9840cccab4aefe6b48526f71263bf45b47e61240905ab2ca9f4"
+        },
+        "tests::config::config.test::config_validation::rejects_duplicate_course_ids_in_map_yaml": {
+          "file": "tests/config/config.test.ts",
+          "body_hash": "f821d9d3fe232a345986545709f33cd3668f2c26681bf9ccb0e4c0577fee31d7"
+        }
+      }
+    },
+    "operation.config::parse_env": {
+      "signatures": {
+        "src::config::env::parseEnv": {
+          "file": "src/config/env.ts",
+          "signature_hash": "31f944bbe351ff000d856d7abf3a30e3ea5517cafbca3c528b2b38d52d7f28f1"
+        }
+      },
+      "verifier_symbols": {
+        "tests::config::config.test::config_validation::parses_valid_env_with_defaults": {
+          "file": "tests/config/config.test.ts",
+          "body_hash": "8cfc4f75f56060451ab367cb3dc7b9664f1cd292ab2ae5f60ffd133593bd1434"
+        },
+        "tests::config::config.test::config_validation::rejects_missing_required_env_fields": {
+          "file": "tests/config/config.test.ts",
+          "body_hash": "ebc8b8b977e066d5ac0e116c39b6537d7f3a3cb167442fd0402c2cf21640bfce"
+        }
+      }
+    },
+    "operation.config::parse_map_config": {
+      "signatures": {
+        "src::config::map::parseMapConfig": {
+          "file": "src/config/map.ts",
+          "signature_hash": "7b9f2a81ef3c751a69e45f4d26590d92bf93c20cade2c057cd83a441ca635603"
+        }
+      },
+      "verifier_symbols": {
+        "tests::config::config.test::config_validation::parses_valid_map_yaml_with_per_course_record_holder_roles": {
+          "file": "tests/config/config.test.ts",
+          "body_hash": "0bd7fd54d9b8d9840cccab4aefe6b48526f71263bf45b47e61240905ab2ca9f4"
+        },
+        "tests::config::config.test::config_validation::rejects_duplicate_course_ids_in_map_yaml": {
+          "file": "tests/config/config.test.ts",
+          "body_hash": "f821d9d3fe232a345986545709f33cd3668f2c26681bf9ccb0e4c0577fee31d7"
+        }
+      }
+    },
+    "operation.db::open_database": {
+      "signatures": {
+        "src::db::connection::openDatabase": {
+          "file": "src/db/connection.ts",
+          "signature_hash": "13f5a12dd50b97ae92b7f021edb24a3905fffb59837bee7b0b7ddfc4473be786"
+        }
+      },
+      "verifier_symbols": {
+        "tests::db::connection.test::sqlite_connection::enables_wal_busy_timeout_and_foreign_keys": {
+          "file": "tests/db/connection.test.ts",
+          "body_hash": "b0fbadc5abf94bb182fd687c06a6c2c232178a6189350ac3325a0ed63236a9a1"
+        }
+      }
+    },
+    "operation.db::run_immediate_tx": {
+      "signatures": {
+        "src::db::connection::runImmediateTransaction": {
+          "file": "src/db/connection.ts",
+          "signature_hash": "5499489f76b4904fbf85209ebb93d90d96bbf87bec83deb9d55f07dfddf48590"
+        }
+      },
+      "verifier_symbols": {
+        "tests::db::connection.test::sqlite_connection::rolls_back_immediate_transaction_on_error": {
+          "file": "tests/db/connection.test.ts",
+          "body_hash": "24e657af5b2787f64d6381ce2fefff95aaa9b3c5b5cd58d15addeacb6ef270f2"
+        }
+      }
+    },
+    "operation.discord::codec_custom_id": {
+      "signatures": {
+        "src::discord::customId::decodeCustomId": {
+          "file": "src/discord/customId.ts",
+          "signature_hash": "7b9b72b76dda242827b1596dfb81383d1d34c1b28be74d8e4514247abc8bc129"
+        },
+        "src::discord::customId::encodeCustomId": {
+          "file": "src/discord/customId.ts",
+          "signature_hash": "5a5ab49a3c19b34b954385e25fce0ef83683da197d05cfbba4418a12740e3d7a"
+        }
+      },
+      "verifier_symbols": {
+        "tests::discord::customId.test::stateless_custom_id::rejects_malformed_custom_ids": {
+          "file": "tests/discord/customId.test.ts",
+          "body_hash": "36978c0f1a24e8b4b5c79d0a6d045ca51f3d840d174b614a3e4b5a31cf87deb0"
+        },
+        "tests::discord::customId.test::stateless_custom_id::round_trips_domain_action_id_and_arg": {
+          "file": "tests/discord/customId.test.ts",
+          "body_hash": "2cd7079fd5164e7dec9b7d24e138d3d59b23ef9bbc1f3bfe740fc3c34f81ff93"
+        }
+      }
+    },
+    "operation.domain::calculate_mmr_from_mu": {
+      "signatures": {
+        "src::domain::rating::calculateMmrFromMu": {
+          "file": "src/domain/rating.ts",
+          "signature_hash": "3c495763c6eb9efc1334b48c217bc2b7df2530cc35fc27746203c486178dd0a5"
+        }
+      },
+      "verifier_symbols": {
+        "tests::domain::rating.test::rating_formula::maps_default_mu_to_1500_mmr": {
+          "file": "tests/domain/rating.test.ts",
+          "body_hash": "ccf8c91bb7f5892a977c5d743a95cdf905cae5fbeea1ee3a1f5fb40d1b2e36c1"
+        },
+        "tests::domain::rating.test::rating_formula::scales_linearly_by_40_and_clamps_at_zero": {
+          "file": "tests/domain/rating.test.ts",
+          "body_hash": "496bac4d4e1b4702b43f349d2a34d60715ec09614feb59ab664a17035e0c6c7b"
+        }
+      }
+    }
+  }
+}
