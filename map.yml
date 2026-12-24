@@ -1,0 +1,31 @@
+courses:
+  - id: "suzuka"
+    name: "鈴鹿サーキット"
+    laps: 10
+    active: true
+    record_holder_role_id: "000000000000000101"
+  - id: "fuji"
+    name: "富士スピードウェイ"
+    laps: 12
+    active: true
+    record_holder_role_id: "000000000000000102"
+  - id: "spa"
+    name: "スパ・フランコルシャン"
+    laps: 8
+    active: true
+    record_holder_role_id: "000000000000000103"
+  - id: "monza"
+    name: "モンツァ・サーキット"
+    laps: 11
+    active: true
+    record_holder_role_id: "000000000000000104"
+  - id: "interlagos"
+    name: "インテルラゴス・サーキット"
+    laps: 12
+    active: true
+    record_holder_role_id: "000000000000000105"
+  - id: "red-bull-ring"
+    name: "レッドブル・リンク"
+    laps: 12
+    active: true
+    record_holder_role_id: "000000000000000106"

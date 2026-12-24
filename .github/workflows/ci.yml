@@ -1,0 +1,85 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  AEL_VERSION: v0.3.0
+  AEL_NO_DAEMON: "1"
+
+jobs:
+  ael-gate:
+    name: AEL Spec & Boundary Gate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install pinned AEL CLI
+        run: |
+          curl -fsSL https://ael.sh | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Verify AEL version
+        run: ael --version
+
+      - name: Check spec diff and boundaries on pull request
+        if: github.event_name == 'pull_request'
+        run: |
+          set -euo pipefail
+          target="origin/${{ github.base_ref }}"
+          git fetch origin "refs/heads/${{ github.base_ref }}:refs/remotes/${target}"
+          git merge-base --is-ancestor "${target}" HEAD
+          if git cat-file -e "${target}:.ael/kcl.mod" 2>/dev/null; then
+            ael diff --base "${target}" --fail-on-breaking HEAD
+          else
+            echo "Base branch has no .ael/ spec yet; skipping base diff for initial onboarding PR."
+          fi
+          ael check --allow-spec-edit --strict
+
+      - name: Check spec and boundaries on push
+        if: github.event_name != 'pull_request'
+        run: ael check --strict
+
+  verify:
+    name: Typecheck, Lint, Test & Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Lint & Format Check
+        run: pnpm lint
+
+      - name: Run Vitest suite
+        run: pnpm test
+
+      - name: Build TypeScript
+        run: pnpm build

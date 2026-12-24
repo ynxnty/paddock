@@ -1,0 +1,232 @@
+import ael
+import ael.impl as impl
+import ael.ref as ref
+
+ael.Requirement("req_session_01") {
+    title = "FIFO Match Queue and concurrent Sessions"
+    statement = "Pop the first N eligible Players from the Match Queue into READY_CHECK while allowing concurrent Sessions."
+}
+
+ael.Requirement("req_session_02") {
+    title = "Conflict-tolerant rank self-reporting"
+    statement = "Allow Players to declare and revise ranks freely during SUBMITTING while surfacing duplicate or missing ranks."
+}
+
+ael.Requirement("req_session_03") {
+    title = "Proxy DNF assignment and override"
+    statement = "Allow the Host immediately or a majority vote to mark unresponsive Players DNF unless overridden by the Player."
+}
+
+ael.Requirement("req_session_04") {
+    title = "Result Proof submission and archival"
+    statement = "Accept result screenshots in session threads and archive them to the proof archive channel before thread deletion."
+}
+
+ael.Invariant("inv_session_01") {
+    title = "Single active participation and eligibility"
+    statement = "Unregistered, restricted, cooling-down, or already active-Session Players cannot join the Match Queue."
+    category = "safety"
+    scope = [ref.component("app"), ref.component("domain")]
+}
+
+ael.Invariant("inv_session_02") {
+    title = "Strict completion validation before approval"
+    statement = "Submission Approval and completion succeed only when all ranks form valid 1..K plus DNFs with at least one proof."
+    category = "safety"
+    scope = [ref.component("domain")]
+}
+
+ael.Invariant("inv_session_03") {
+    title = "Reset all approvals on table mutation"
+    statement = "Any change to declared ranks or DNF flags immediately clears all existing Submission Approvals to zero."
+    category = "safety"
+    scope = [ref.component("domain"), ref.component("app")]
+}
+
+ael.Invariant("inv_session_04") {
+    title = "DNF approval ban and mass-DNF dispute"
+    statement = "DNF Players cannot approve results, and sessions with fewer valid finishers than quorum escalate to DISPUTED."
+    category = "safety"
+    scope = [ref.component("domain")]
+}
+
+ael.Operation(ref.component("app"), "enqueue_and_pop_session") {
+    title = "Enqueue Player and pop Session"
+    statement = "Enforces queue eligibility and atomically pops N queued Players into a new READY_CHECK Session."
+    satisfies = [ref.requirement("req_session_01")]
+    preserves = [ref.invariant("inv_session_01")]
+}
+
+ael.Operation(ref.component("domain"), "transition_ready_check") {
+    title = "Advance or timeout READY_CHECK"
+    statement = "Moves confirmed Sessions to HOST_VOTE or cancels on 3-minute timeout with priority requeue and 1-minute cooldown."
+    preserves = [ref.invariant("inv_session_01")]
+}
+
+ael.Operation(ref.component("domain"), "transition_host_vote") {
+    title = "Resolve HOST_VOTE and host handoff"
+    statement = "Completes course voting into ROOM_SETUP or cancels when all decline hosting or a majority votes to cancel."
+}
+
+ael.Operation(ref.component("domain"), "transition_room_setup") {
+    title = "Submit room ID or timeout ROOM_SETUP"
+    statement = "Transitions to RACING when the Host submits a 16-digit room ID or cancels on timeout and majority cancel."
+}
+
+ael.Operation(ref.component("domain"), "transition_racing") {
+    title = "Advance RACING to SUBMITTING or DISPUTED"
+    statement = "Moves to SUBMITTING on Host or eligible majority trigger, or escalates to DISPUTED on 60-minute timeout or dispute."
+}
+
+ael.Operation(ref.component("domain"), "mutate_submission_table") {
+    title = "Declare rank or proxy DNF"
+    statement = "Updates a Player's declared rank or DNF status while clearing all existing Submission Approvals."
+    satisfies = [
+        ref.requirement("req_session_02"),
+        ref.requirement("req_session_03"),
+    ]
+    preserves = [ref.invariant("inv_session_03")]
+}
+
+ael.Operation(ref.component("app"), "submit_result_proof") {
+    title = "Record and archive Result Proof"
+    statement = "Records a participant's result screenshot and queues archival to the permanent proof archive channel."
+    satisfies = [ref.requirement("req_session_04")]
+}
+
+ael.Operation(ref.component("domain"), "approve_or_dispute_submission") {
+    title = "Approve or dispute submitted results"
+    statement = "Completes the Session at approval quorum or transitions to DISPUTED on participant dispute, timeout, or mass DNF."
+    preserves = [
+        ref.invariant("inv_session_02"),
+        ref.invariant("inv_session_04"),
+    ]
+}
+
+ael.Operation(ref.component("app"), "resolve_disputed_session") {
+    title = "Staff resolve DISPUTED Session"
+    statement = "Allows Staff to finalize corrected standings into COMPLETED, reopen SUBMITTING, or void into CANCELLED."
+    preserves = [
+        ref.invariant("inv_session_02"),
+        ref.invariant("inv_session_03"),
+    ]
+}
+
+ael.State(ref.component("domain"), "session_lifecycle") {
+    title = "Session lifecycle state machine"
+    statement = "Tracks the eight legal Session States from READY_CHECK through terminal COMPLETED or CANCELLED outcomes."
+    form = "model"
+    persistence = "disk"
+    access = "owner_only"
+    phases = [
+        "READY_CHECK",
+        "HOST_VOTE",
+        "ROOM_SETUP",
+        "RACING",
+        "SUBMITTING",
+        "DISPUTED",
+        "COMPLETED",
+        "CANCELLED",
+    ]
+    transitions = [
+        ael.Transition {
+            from = "READY_CHECK"
+            to = "HOST_VOTE"
+            via = [ref.component("domain").operation("transition_ready_check")]
+            condition = "All N participants confirm readiness within 3 minutes"
+        },
+        ael.Transition {
+            from = "READY_CHECK"
+            to = "CANCELLED"
+            via = [ref.component("domain").operation("transition_ready_check")]
+            condition = "3-minute timer expires with at least one unconfirmed Player"
+        },
+        ael.Transition {
+            from = "HOST_VOTE"
+            to = "ROOM_SETUP"
+            via = [ref.component("domain").operation("transition_host_vote")]
+            condition = "All Players vote or 2-minute vote timer expires"
+        },
+        ael.Transition {
+            from = "HOST_VOTE"
+            to = "CANCELLED"
+            via = [ref.component("domain").operation("transition_host_vote")]
+            condition = "Majority cancel vote passes or every Player declines hosting"
+        },
+        ael.Transition {
+            from = "ROOM_SETUP"
+            to = "RACING"
+            via = [ref.component("domain").operation("transition_room_setup")]
+            condition = "Host submits a valid 16-digit GT7 room ID within 10 minutes"
+        },
+        ael.Transition {
+            from = "ROOM_SETUP"
+            to = "CANCELLED"
+            via = [ref.component("domain").operation("transition_room_setup")]
+            condition = "10-minute timeout expires or majority cancel vote passes"
+        },
+        ael.Transition {
+            from = "RACING"
+            to = "SUBMITTING"
+            via = [ref.component("domain").operation("transition_racing")]
+            condition = "Host ends race or majority triggers after 10 minutes"
+        },
+        ael.Transition {
+            from = "RACING"
+            to = "DISPUTED"
+            via = [ref.component("domain").operation("transition_racing")]
+            condition = "60-minute safety timeout expires or a participant files a dispute"
+        },
+        ael.Transition {
+            from = "SUBMITTING"
+            to = "COMPLETED"
+            via = [ref.component("domain").operation("approve_or_dispute_submission")]
+            condition = "Table is valid, proof exists, and non-DNF approvals reach quorum"
+        },
+        ael.Transition {
+            from = "SUBMITTING"
+            to = "DISPUTED"
+            via = [ref.component("domain").operation("approve_or_dispute_submission")]
+            condition = "Participant files dispute, 30-minute timeout expires, or finishers fall below quorum"
+        },
+        ael.Transition {
+            from = "DISPUTED"
+            to = "COMPLETED"
+            via = [ref.component("app").operation("resolve_disputed_session")]
+            condition = "Staff executes finalize with valid standings"
+        },
+        ael.Transition {
+            from = "DISPUTED"
+            to = "SUBMITTING"
+            via = [ref.component("app").operation("resolve_disputed_session")]
+            condition = "Staff executes reopen resetting approvals to zero"
+        },
+        ael.Transition {
+            from = "DISPUTED"
+            to = "CANCELLED"
+            via = [ref.component("app").operation("resolve_disputed_session")]
+            condition = "Staff executes void with no rating or penalty changes"
+        },
+    ]
+    preserves = [
+        ref.invariant("inv_session_02"),
+        ref.invariant("inv_session_03"),
+        ref.invariant("inv_session_04"),
+    ]
+}
+
+impl.Bind(ref.invariant("inv_session_01")) {
+    unverified = [impl.Gap { reason = "Pending Match Queue eligibility implementation and Vitest verifier" }]
+}
+
+impl.Bind(ref.invariant("inv_session_02")) {
+    unverified = [impl.Gap { reason = "Pending SUBMITTING validation implementation and Vitest verifier" }]
+}
+
+impl.Bind(ref.invariant("inv_session_03")) {
+    unverified = [impl.Gap { reason = "Pending approval reset implementation and Vitest verifier" }]
+}
+
+impl.Bind(ref.invariant("inv_session_04")) {
+    unverified = [impl.Gap { reason = "Pending DNF approval restriction implementation and Vitest verifier" }]
+}
