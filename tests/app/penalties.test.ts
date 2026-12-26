@@ -60,6 +60,7 @@ describe("player_penalties", () => {
         gateway: discord,
         channelIds: { queue: "q", rotation: "r", ta_ranking: "t" },
         sessionPlayerCount: 12,
+        taRankingLimit: 10,
       }),
       onEffectFailure: () => {},
       clock: () => NOW + 1_000 * DAY,

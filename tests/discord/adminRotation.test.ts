@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 import { createAdminRotationHandler } from "../../src/discord/index.js";
 
 const REPORT = {
-  current: [{ name: "鈴鹿サーキット", laps: 10 }],
-  next: [{ name: "モンツァ・サーキット", laps: 11 }],
+  current: [{ id: "鈴鹿サーキット", name: "鈴鹿サーキット", laps: 10 }],
+  next: [{ id: "モンツァ・サーキット", name: "モンツァ・サーキット", laps: 11 }],
   panelUpdated: true,
 };
 

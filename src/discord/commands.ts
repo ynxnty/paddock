@@ -9,7 +9,7 @@ import type { EnvConfig } from "../config/index.js";
 import { IGN_MAX_LENGTH, REPORT_CATEGORIES } from "../domain/index.js";
 
 /** Keeps notices that quote the reason below the 2000-character limit of a message. */
-const REASON_MAX_LENGTH = 1000;
+export const REASON_MAX_LENGTH = 1000;
 
 export type AccessLevel = "everyone" | "staff";
 
@@ -98,7 +98,11 @@ export function buildCommandPayloads(): RESTPostAPIChatInputApplicationCommandsJ
           .setName("submit")
           .setDescription("Time Attack RecordをStaffの承認へ提出します")
           .addStringOption((option) =>
-            option.setName("course").setDescription("対象コース").setRequired(true),
+            option
+              .setName("course")
+              .setDescription("対象コース（候補から選択）")
+              .setAutocomplete(true)
+              .setRequired(true),
           )
           .addStringOption((option) =>
             option.setName("time").setDescription("タイム（例: 1:54.321）").setRequired(true),
@@ -223,7 +227,12 @@ export function buildCommandPayloads(): RESTPostAPIChatInputApplicationCommandsJ
               .setMinValue(1)
               .setRequired(true),
           )
-          .addStringOption((option) => option.setName("reason").setDescription("理由")),
+          .addStringOption((option) =>
+            option
+              .setName("reason")
+              .setDescription("理由（提出者にも通知されます）")
+              .setMaxLength(REASON_MAX_LENGTH),
+          ),
       ),
   ];
   return commands.map((command) => command.setContexts(InteractionContextType.Guild).toJSON());

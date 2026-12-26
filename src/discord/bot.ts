@@ -8,6 +8,7 @@ import {
 import type { DiscordGateway } from "../app/index.js";
 import type { EnvConfig } from "../config/index.js";
 import { renderPanel } from "./panels.js";
+import { renderTaReview } from "./timeAttack.js";
 
 export function createDiscordClient(): Client {
   return new Client({
@@ -66,6 +67,10 @@ export function createDiscordGateway(client: Client, env: EnvConfig): DiscordGat
           allowedMentions: { users: [discordUserId] },
         });
       }
+    },
+    async requestTaReview(submission) {
+      const channel = await fetchSendableChannel(env.TA_APPROVAL_CHANNEL_ID);
+      await channel.send(renderTaReview(submission));
     },
     async notifyAdminLog(content) {
       const channel = await fetchSendableChannel(env.ADMIN_LOG_CHANNEL_ID);

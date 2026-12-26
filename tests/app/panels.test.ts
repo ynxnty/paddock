@@ -17,6 +17,7 @@ describe("persistent_panels", () => {
         gateway: discord,
         channelIds: { queue: queueChannelId, rotation: "rotation-ch", ta_ranking: "ta-ch" },
         sessionPlayerCount: 12,
+        taRankingLimit: 10,
       }),
       onEffectFailure: () => {},
       clock: () => now,
@@ -98,14 +99,17 @@ describe("persistent_panels", () => {
       [...discord.messages.values()].map(({ view }) => [view.key, view]),
     );
     const current = [
-      { name: "Course spa", laps: 10 },
-      { name: "Course suzuka", laps: 10 },
-      { name: "Course fuji", laps: 10 },
+      { id: "spa", name: "Course spa", laps: 10 },
+      { id: "suzuka", name: "Course suzuka", laps: 10 },
+      { id: "fuji", name: "Course fuji", laps: 10 },
     ];
     expect(views).toEqual({
       queue: { key: "queue", waitingCount: 1, sessionPlayerCount: 12 },
       rotation: { key: "rotation", current, next: null },
-      ta_ranking: { key: "ta_ranking", courses: current },
+      ta_ranking: {
+        key: "ta_ranking",
+        courses: current.map((course) => ({ ...course, ranking: [] })),
+      },
     });
   });
 });

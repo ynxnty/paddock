@@ -11,7 +11,7 @@ import { type CommandHandler, respondEphemeral } from "./router.js";
 
 const STATUS_COLOR = 0x1f6feb;
 const INVALID_IGN = `IGNは1〜${IGN_MAX_LENGTH}文字で入力してください。メンションは使えません。`;
-const NOT_REGISTERED = "まだ登録されていません。`/register` でIGNを登録してください。";
+export const NOT_REGISTERED = "まだ登録されていません。`/register` でIGNを登録してください。";
 
 export function createRegisterHandler(
   register: (discordUserId: string, ign: string) => RegisterPlayerResult,
@@ -108,6 +108,6 @@ function serverDisplayName(
   return "displayName" in member ? member.displayName : (member.nick ?? user.displayName);
 }
 
-function escapeUserText(text: string): string {
+export function escapeUserText(text: string): string {
   return escapeMarkdown(text, { maskedLink: true });
 }

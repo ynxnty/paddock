@@ -3,6 +3,7 @@ import {
   type DatabaseHandle,
   findIncompleteEffect,
   findRecordHolder,
+  findTaSubmission,
   listDueEffectIds,
   makeIncompleteEffectsDue,
   rescheduleEffect,
@@ -104,6 +105,13 @@ export class Outbox {
     switch (effect.type) {
       case "delete_thread":
         return gateway.deleteThread(effect.threadId);
+      case "request_ta_review": {
+        const submission = findTaSubmission(this.options.dbHandle.db, effect.submissionId);
+        if (submission?.status === "PENDING") {
+          await gateway.requestTaReview(submission);
+        }
+        return;
+      }
       case "sync_record_holder_role": {
         const holder = findRecordHolder(this.options.dbHandle.db, effect.courseId);
         return gateway.syncRecordHolderRole(holder.roleId, holder.discordUserId);

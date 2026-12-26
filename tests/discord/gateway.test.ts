@@ -128,6 +128,25 @@ describe("discord_gateway", () => {
     ]);
   });
 
+  it("posts_a_time_attack_submission_to_the_approval_channel", async () => {
+    await gateway().requestTaReview({
+      id: 7,
+      courseId: "spa",
+      courseName: "Spa",
+      playerId: 1,
+      discordUserId: "42",
+      ign: "Alice",
+      timeMs: 114_321,
+      videoUrl: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+      status: "PENDING",
+      submittedAt: 0,
+      reviewedByDiscordId: null,
+      reason: null,
+    });
+    expect(sent).toEqual([VALID_ENV.TA_APPROVAL_CHANNEL_ID]);
+    expect(JSON.stringify(sentMessages)).toContain("ta:approve:7");
+  });
+
   it("surfaces_a_notice_that_neither_dm_nor_channel_accepts_so_it_is_retried", async () => {
     sendDirectMessage = () => Promise.reject(apiError(50_007, 403));
     fetchChannel = () => Promise.reject(apiError(0, 503));

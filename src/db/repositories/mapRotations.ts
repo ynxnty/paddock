@@ -53,7 +53,7 @@ export function saveRotationWeek(
 export function findRotationCourses(
   db: PaddockDatabase,
   slot: Exclude<RotationSlot, "archived">,
-): { name: string; laps: number }[] | null {
+): { id: string; name: string; laps: number }[] | null {
   const rotation = findRotationSlot(db, slot);
   if (rotation === undefined) {
     return null;
@@ -63,6 +63,6 @@ export function findRotationCourses(
   const byId = new Map(rows.map((row) => [row.id, row]));
   return ids.flatMap((id) => {
     const course = byId.get(id);
-    return course === undefined ? [] : [{ name: course.name, laps: course.laps }];
+    return course === undefined ? [] : [{ id: course.id, name: course.name, laps: course.laps }];
   });
 }

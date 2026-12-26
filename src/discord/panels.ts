@@ -1,7 +1,8 @@
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder } from "discord.js";
-import type { PanelCourse, PanelView } from "../app/index.js";
-import type { PanelKey } from "../domain/index.js";
+import type { PanelCourse, PanelView, RankedCourse } from "../app/index.js";
+import { formatLapTime, type PanelKey } from "../domain/index.js";
 import { encodeCustomId } from "./customId.js";
+import { escapeUserText } from "./players.js";
 
 export const PANEL_TITLES: Record<PanelKey, string> = {
   queue: "Match Queue",
@@ -10,6 +11,7 @@ export const PANEL_TITLES: Record<PanelKey, string> = {
 };
 
 const PANEL_COLOR = 0x1f6feb;
+const FIELD_VALUE_MAX_LENGTH = 1024;
 
 export interface PanelMessage {
   embeds: EmbedBuilder[];
@@ -38,15 +40,28 @@ export function renderPanel(view: PanelView): PanelMessage {
       if (view.courses === null) {
         embed.setDescription("今週のコースが決まると、ここにランキングが表示されます。");
       } else {
-        embed.addFields(
-          view.courses.map((course) => ({
-            name: course.name,
-            value: "承認済みの記録はありません",
-          })),
-        );
+        embed.addFields(view.courses.flatMap(rankingFields));
       }
       return { embeds: [embed], components: [] };
   }
+}
+
+/** A long ranking continues in unnamed fields, because Discord limits the length of each one. */
+function rankingFields({ name, ranking }: RankedCourse): { name: string; value: string }[] {
+  if (ranking.length === 0) {
+    return [{ name, value: "承認済みの記録はありません" }];
+  }
+  const values: string[] = [];
+  for (const [index, { ign, timeMs }] of ranking.entries()) {
+    const line = `**${index + 1}位** \`${formatLapTime(timeMs)}\` ${escapeUserText(ign)}`;
+    const extended = [...values.slice(-1), line].join("\n");
+    if (index > 0 && extended.length <= FIELD_VALUE_MAX_LENGTH) {
+      values[values.length - 1] = extended;
+    } else {
+      values.push(line);
+    }
+  }
+  return values.map((value, index) => ({ name: index === 0 ? name : "\u200b", value }));
 }
 
 function queueButtons(): ActionRowBuilder<ButtonBuilder> {
