@@ -21,15 +21,10 @@ import type {
   TimeAttackReview,
   TimeAttackRevocation,
 } from "../app/index.js";
-import {
-  formatLapTime,
-  formatPlayerId,
-  type TaSubmission,
-  type TaSubmissionStatus,
-} from "../domain/index.js";
+import { formatLapTime, type TaSubmission, type TaSubmissionStatus } from "../domain/index.js";
 import { REASON_MAX_LENGTH } from "./commands.js";
 import { encodeCustomId, readRecordId } from "./customId.js";
-import { escapeUserText, NOT_REGISTERED } from "./players.js";
+import { describePlayer, escapeUserText, NOT_REGISTERED } from "./players.js";
 import { REVIEW_STATUS_STYLES, reviewButtons } from "./review.js";
 import {
   type AutocompleteHandler,
@@ -155,7 +150,7 @@ export function renderTaReview(submission: TaSubmission): {
       { name: "タイム", value: formatLapTime(submission.timeMs), inline: true },
       {
         name: "Player",
-        value: `${escapeUserText(submission.ign)}（${formatPlayerId(submission.playerId)}） <@${submission.discordUserId}>`,
+        value: describePlayer(submission),
       },
       { name: "動画", value: submission.videoUrl },
       {

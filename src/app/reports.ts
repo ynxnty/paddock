@@ -17,6 +17,7 @@ import {
   type Report,
   type ReportCategory,
   type ReportObstacle,
+  type ReportVerdict,
 } from "../domain/index.js";
 import { recordViolation, recordWarning } from "./penalties.js";
 
@@ -36,7 +37,7 @@ export type SubmitReportResult =
 export interface ReportReview {
   reportId: number;
   staffDiscordId: string;
-  verdict: "APPROVED" | "REJECTED";
+  verdict: ReportVerdict;
 }
 
 export type ReviewReportResult =

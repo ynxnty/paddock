@@ -13,7 +13,9 @@ import {
   findPlayerPenalty,
   getActiveSeasonId,
   insertSession,
+  listParticipants,
   markSessionCompleted,
+  saveFinalResult,
   saveSessionState,
   schema,
 } from "../../src/db/index.js";
@@ -169,7 +171,15 @@ describe("session_reports", () => {
   });
 
   it("raises_the_penalty_level_for_malicious_driving_without_touching_mmr", async () => {
-    const before = [ALICE, BOB, CAROL].map((id) => getPlayerStatus(handle, id));
+    for (const playerId of [1, 2, 3]) {
+      const result = { finalRank: playerId, mmrBefore: 1500, mmrAfter: 1600 - playerId * 50 };
+      saveFinalResult(handle.db, 1, playerId, result);
+    }
+    const ratings = () => ({
+      statuses: [ALICE, BOB, CAROL].map((id) => getPlayerStatus(handle, id)),
+      results: listParticipants(handle.db, 1),
+    });
+    const before = ratings();
     submit(ALICE, "P0002");
     expect(review(1, "APPROVED")).toMatchObject({
       outcome: "reviewed",
@@ -178,7 +188,7 @@ describe("session_reports", () => {
 
     expect(penalty(2)).toEqual({ level: 1, restrictedUntil: null, lastEventAt: now });
     expect(history()).toEqual([[2, "report_malicious", 1, 1]]);
-    expect([ALICE, BOB, CAROL].map((id) => getPlayerStatus(handle, id))).toEqual(before);
+    expect(ratings()).toEqual(before);
     await deliver();
     expect(discord.notifications).toEqual([
       expect.stringMatching(new RegExp(`^${BOB}:.*悪質妨害`, "s")),

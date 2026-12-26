@@ -97,6 +97,7 @@ export {
   REPORT_CATEGORIES,
   type ReportCategory,
   type ReportStatus,
+  type ReportVerdict,
   SESSION_STATES,
   type SessionState,
   TA_SUBMISSION_STATUSES,

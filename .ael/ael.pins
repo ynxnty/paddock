@@ -998,7 +998,7 @@
         },
         "tests::app::reports.test::session_reports::raises_the_penalty_level_for_malicious_driving_without_touching_mmr": {
           "file": "tests/app/reports.test.ts",
-          "body_hash": "ba6637575ff896c07a88ae902e5edb0703b21d91da15bc4a3e1a5b2e9250e852"
+          "body_hash": "d0a829d2c064568b4c45dc39366ca6595e460582c56bbc9532a872805db3e943"
         },
         "tests::app::reports.test::session_reports::sends_an_accepted_report_to_staff_and_tells_nobody_else": {
           "file": "tests/app/reports.test.ts",

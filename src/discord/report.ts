@@ -12,16 +12,10 @@ import type {
   ReviewReportResult,
   SubmitReportResult,
 } from "../app/index.js";
-import {
-  formatPlayerId,
-  REPORT_CATEGORIES,
-  type Report,
-  type ReportCategory,
-  type ReportParty,
-} from "../domain/index.js";
+import { REPORT_CATEGORIES, type Report, type ReportCategory } from "../domain/index.js";
 import { REPORT_CATEGORY_LABELS } from "./commands.js";
 import { readRecordId } from "./customId.js";
-import { escapeUserText } from "./players.js";
+import { describePlayer } from "./players.js";
 import { REVIEW_STATUS_STYLES, reviewButtons } from "./review.js";
 import { type CommandHandler, type ComponentHandler, respondEphemeral } from "./router.js";
 
@@ -78,8 +72,8 @@ export function renderReportReview(report: Report): {
     .addFields(
       { name: "Session", value: `#${report.sessionId}`, inline: true },
       { name: "カテゴリ", value: REPORT_CATEGORY_LABELS[report.category], inline: true },
-      { name: "対象", value: describeParty(report.target) },
-      { name: "通報者", value: describeParty(report.reporter) },
+      { name: "対象", value: describePlayer(report.target) },
+      { name: "通報者", value: describePlayer(report.reporter) },
       { name: "証拠動画", value: report.videoUrl },
       {
         name: "通報日時",
@@ -94,10 +88,6 @@ export function renderReportReview(report: Report): {
   }
   embed.addFields({ name: "承認した場合", value: APPROVAL_EFFECTS[report.category] });
   return { embeds: [embed], components: [reviewButtons("report", report.id)] };
-}
-
-function describeParty({ ign, playerId, discordUserId }: ReportParty): string {
-  return `${escapeUserText(ign)}（${formatPlayerId(playerId)}） <@${discordUserId}>`;
 }
 
 function readCategory(value: string): ReportCategory {

@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { alias } from "drizzle-orm/sqlite-core";
-import type { Report, ReportCategory, ReportStatus } from "../../domain/index.js";
+import type { Report, ReportCategory, ReportStatus, ReportVerdict } from "../../domain/index.js";
 import type { PaddockDatabase } from "../connection.js";
 import { players, reports } from "../schema.js";
 
@@ -78,7 +78,7 @@ export function findReport(db: PaddockDatabase, id: number): Report | undefined 
 export function saveReportReview(
   db: PaddockDatabase,
   id: number,
-  review: { status: Exclude<ReportStatus, "PENDING">; reviewedByDiscordId: string },
+  review: { status: ReportVerdict; reviewedByDiscordId: string },
 ): void {
   db.update(reports).set(review).where(eq(reports.id, id)).run();
 }
