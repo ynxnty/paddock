@@ -3,9 +3,13 @@ import pino from "pino";
 import {
   advanceMapRotation,
   advanceMatchmaking,
+  advanceSessions,
+  checkRoomIdEntry,
   confirmReady,
   decayPenalties,
+  declineHost,
   ErrorReporter,
+  finishRace,
   GracefulShutdown,
   getPlayerStatus,
   initializeDatabase,
@@ -16,13 +20,18 @@ import {
   PanelPublisher,
   PollingWorker,
   registerPlayer,
+  requestHostChange,
   reviewTimeAttack,
   revokeTimeAttack,
   runRotationAction,
   setPenaltyLevel,
   setupPanels,
+  submitRoomId,
   submitTimeAttack,
   updatePlayerIgn,
+  volunteerAsHost,
+  voteForCancellation,
+  voteForCourse,
 } from "./app/index.js";
 import { loadMapConfig, parseEnv } from "./config/index.js";
 import { openDatabase } from "./db/index.js";
@@ -31,13 +40,21 @@ import {
   createAdminRotationHandler,
   createAdminSetupHandler,
   createAdminTaRevokeHandler,
+  createCancelVoteHandler,
   createCourseAutocompleteHandler,
+  createCourseVoteHandler,
   createDiscordClient,
   createDiscordGateway,
+  createFinishRaceHandler,
+  createHostChangeHandler,
+  createHostDeclineHandler,
+  createHostVolunteerHandler,
   createProfileIgnHandler,
   createQueueJoinHandler,
   createQueueLeaveHandler,
   createRegisterHandler,
+  createRoomIdButtonHandler,
+  createRoomIdModalHandler,
   createSessionReadyHandler,
   createStatusHandler,
   createTaApproveHandler,
@@ -112,6 +129,7 @@ export async function bootstrap(): Promise<void> {
         name: "matchmaking",
         run: () => advanceMatchmaking(dbHandle, env.SESSION_PLAYER_COUNT),
       },
+      { name: "session progress", run: () => advanceSessions(dbHandle) },
       { name: "outbox", run: (stopSignal) => outbox.processDue(stopSignal) },
     ],
     onTaskError: (name, error) => void errors.report(`Polling worker: ${name}`, error),
@@ -170,6 +188,62 @@ export async function bootstrap(): Promise<void> {
       "everyone",
       createSessionReadyHandler((sessionId, userId) =>
         withEffects(confirmReady(dbHandle, sessionId, userId)),
+      ),
+    )
+    .selectMenu(
+      "session:vote",
+      "everyone",
+      createCourseVoteHandler((sessionId, userId, courseId) =>
+        withEffects(voteForCourse(dbHandle, sessionId, userId, courseId)),
+      ),
+    )
+    .button(
+      "session:host_decline",
+      "everyone",
+      createHostDeclineHandler((sessionId, userId) =>
+        withEffects(declineHost(dbHandle, sessionId, userId)),
+      ),
+    )
+    .button(
+      "session:host_volunteer",
+      "everyone",
+      createHostVolunteerHandler((sessionId, userId) =>
+        withEffects(volunteerAsHost(dbHandle, sessionId, userId)),
+      ),
+    )
+    .button(
+      "session:host_change",
+      "everyone",
+      createHostChangeHandler((sessionId, userId) =>
+        withEffects(requestHostChange(dbHandle, sessionId, userId)),
+      ),
+    )
+    .button(
+      "session:cancel_vote",
+      "everyone",
+      createCancelVoteHandler((sessionId, userId) =>
+        withEffects(voteForCancellation(dbHandle, sessionId, userId)),
+      ),
+    )
+    .button(
+      "session:room_modal",
+      "everyone",
+      createRoomIdButtonHandler((sessionId, userId) =>
+        withEffects(checkRoomIdEntry(dbHandle, sessionId, userId)),
+      ),
+    )
+    .modal(
+      "session:room_modal",
+      "everyone",
+      createRoomIdModalHandler((sessionId, userId, roomId) =>
+        withEffects(submitRoomId(dbHandle, sessionId, userId, roomId)),
+      ),
+    )
+    .button(
+      "session:finish_race",
+      "everyone",
+      createFinishRaceHandler((sessionId, userId) =>
+        withEffects(finishRace(dbHandle, sessionId, userId)),
       ),
     )
     .command(

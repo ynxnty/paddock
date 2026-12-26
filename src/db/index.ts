@@ -58,6 +58,7 @@ export {
 } from "./repositories/queueEntries.js";
 export { ensureActiveSeason, getActiveSeasonId } from "./repositories/seasons.js";
 export {
+  clearHostChangeVotes,
   findActiveSessionId,
   findSession,
   insertSession,
@@ -68,6 +69,10 @@ export {
   markThreadDeletionQueued,
   type SessionParticipant,
   type SessionRecord,
+  saveParticipantChoice,
+  saveSelectedCourse,
+  saveSessionHost,
+  saveSessionRoomId,
   saveSessionState,
   saveSessionThread,
 } from "./repositories/sessions.js";

@@ -15,6 +15,10 @@ export interface SessionRecord {
   threadId: string | null;
   /** The current week's Courses when the Session was created. Never changes afterwards. */
   courseIds: string[];
+  /** Null before HOST_VOTE, and after nobody was left to host. */
+  hostPlayerId: number | null;
+  selectedCourseId: string | null;
+  roomId: string | null;
   /** Deadline of the current state. In a terminal state, when the thread is to be deleted. */
   expiresAt: number | null;
   threadDeletedAt: number | null;
@@ -24,7 +28,18 @@ export interface SessionParticipant {
   playerId: number;
   discordUserId: string;
   readyAt: number | null;
+  votedCourseId: string | null;
+  /** Declined or was voted out as Host. Mutually exclusive with `hostVolunteered`. */
+  hostDeclined: boolean;
+  hostVolunteered: boolean;
+  hostChangeVoted: boolean;
+  cancelVoted: boolean;
+  finishVoted: boolean;
 }
+
+export type ParticipantChoice = Partial<
+  Omit<SessionParticipant, "playerId" | "discordUserId" | "readyAt">
+>;
 
 /** Creates a Session in READY_CHECK and returns its ID. */
 export function insertSession(
@@ -110,6 +125,22 @@ export function saveSessionState(
   db.update(sessions).set({ state, expiresAt }).where(eq(sessions.id, id)).run();
 }
 
+export function saveSessionHost(
+  db: PaddockDatabase,
+  id: number,
+  hostPlayerId: number | null,
+): void {
+  db.update(sessions).set({ hostPlayerId }).where(eq(sessions.id, id)).run();
+}
+
+export function saveSelectedCourse(db: PaddockDatabase, id: number, courseId: string): void {
+  db.update(sessions).set({ selectedCourseId: courseId }).where(eq(sessions.id, id)).run();
+}
+
+export function saveSessionRoomId(db: PaddockDatabase, id: number, roomId: string): void {
+  db.update(sessions).set({ roomId }).where(eq(sessions.id, id)).run();
+}
+
 export function saveSessionThread(db: PaddockDatabase, id: number, threadId: string): void {
   db.update(sessions).set({ threadId }).where(eq(sessions.id, id)).run();
 }
@@ -124,6 +155,12 @@ export function listParticipants(db: PaddockDatabase, sessionId: number): Sessio
       playerId: players.id,
       discordUserId: players.discordUserId,
       readyAt: sessionParticipants.readyAt,
+      votedCourseId: sessionParticipants.votedCourseId,
+      hostDeclined: sessionParticipants.hostDeclined,
+      hostVolunteered: sessionParticipants.hostVolunteered,
+      hostChangeVoted: sessionParticipants.hostChangeVoted,
+      cancelVoted: sessionParticipants.cancelVoted,
+      finishVoted: sessionParticipants.finishVoted,
     })
     .from(sessionParticipants)
     .innerJoin(players, eq(players.id, sessionParticipants.playerId))
@@ -146,6 +183,27 @@ export function markReady(
     .run();
 }
 
+export function saveParticipantChoice(
+  db: PaddockDatabase,
+  sessionId: number,
+  playerId: number,
+  choice: ParticipantChoice,
+): void {
+  db.update(sessionParticipants)
+    .set(choice)
+    .where(
+      and(eq(sessionParticipants.sessionId, sessionId), eq(sessionParticipants.playerId, playerId)),
+    )
+    .run();
+}
+
+export function clearHostChangeVotes(db: PaddockDatabase, sessionId: number): void {
+  db.update(sessionParticipants)
+    .set({ hostChangeVoted: false })
+    .where(eq(sessionParticipants.sessionId, sessionId))
+    .run();
+}
+
 function toSessionRecord(row: typeof sessions.$inferSelect): SessionRecord {
   return {
     id: row.id,
@@ -153,6 +211,9 @@ function toSessionRecord(row: typeof sessions.$inferSelect): SessionRecord {
     state: row.state as SessionState,
     threadId: row.threadId,
     courseIds: JSON.parse(row.rotationCourseIdsJson) as string[],
+    hostPlayerId: row.hostPlayerId,
+    selectedCourseId: row.selectedCourseId,
+    roomId: row.roomId,
     expiresAt: row.expiresAt,
     threadDeletedAt: row.threadDeletedAt,
   };

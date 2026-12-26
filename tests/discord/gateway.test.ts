@@ -172,4 +172,14 @@ describe("discord_gateway", () => {
     fetchChannel = () => Promise.reject(apiError(0, 503));
     await expect(gateway().notifyUserOrFallback("42", "notice")).rejects.toThrow();
   });
+
+  it("mentions_the_staff_role_in_a_staff_notice", async () => {
+    await gateway().notifyStaff("Session #7");
+    expect(sentMessages).toEqual([
+      {
+        content: `<@&${VALID_ENV.STAFF_ROLE_ID}> Session #7`,
+        allowedMentions: { roles: [VALID_ENV.STAFF_ROLE_ID] },
+      },
+    ]);
+  });
 });

@@ -9,17 +9,23 @@ import {
   savePersistentMessage,
   saveSessionThread,
 } from "../db/index.js";
-import { isTerminalSessionState } from "../domain/index.js";
+import {
+  explainCancellation,
+  hasMajority,
+  isTerminalSessionState,
+  tallyVotes,
+} from "../domain/index.js";
 import type { DiscordGateway, SessionView } from "./ports.js";
 
 /**
- * Opens the Session's private thread if it has none, and brings its message up to date. Call
+ * Opens the Session's private thread if it has none, and brings its message up to date. Edits do
+ * not notify anyone, so `repost` replaces the message with a new one instead. Call
  * through the Outbox, which keeps syncs of the same Session from overlapping.
  */
 export async function syncSessionThread(
   { db }: DatabaseHandle,
   gateway: DiscordGateway,
-  sessionId: number,
+  { sessionId, repost = false }: { sessionId: number; repost?: boolean },
   now: number,
 ): Promise<void> {
   const session = requireSession(db, sessionId);
@@ -42,6 +48,11 @@ export async function syncSessionThread(
     await gateway.inviteToThread(threadId, members);
   }
 
+  if (repost && existingMessageId !== null) {
+    // The record stays: publishing posts a new message when the recorded one is gone.
+    await gateway.deleteMessage(threadId, existingMessageId);
+  }
+
   // Read again: the Session may have moved on in the meantime.
   const latest = requireSession(db, sessionId);
   if (isPointless(latest)) {
@@ -62,20 +73,59 @@ export function hasSessionMessage(db: PaddockDatabase, sessionId: number): boole
   return findPersistentMessage(db, sessionMessageKey(sessionId)) !== undefined;
 }
 
+/** Whether the Session's message was brought up to date at the given time or later. */
+export function wasShownSince(db: PaddockDatabase, sessionId: number, since: number): boolean {
+  const message = findPersistentMessage(db, sessionMessageKey(sessionId));
+  return message !== undefined && message.updatedAt >= since;
+}
+
 function sessionMessageKey(sessionId: number): string {
   return `session:${sessionId}`;
 }
 
 function readView(db: PaddockDatabase, session: SessionRecord): SessionView {
+  const participants = listParticipants(db, session.id);
+  const courses = findCourses(db, session.courseIds);
+  const host = participants.find(({ playerId }) => playerId === session.hostPlayerId);
+  const support = {
+    hostChange: tallyVotes(
+      participants.filter((entry) => entry.hostChangeVoted).length,
+      participants.length - 1,
+    ),
+    cancel: tallyVotes(
+      participants.filter((entry) => entry.cancelVoted).length,
+      participants.length,
+    ),
+    finish: tallyVotes(
+      participants.filter((entry) => entry.finishVoted).length,
+      participants.length - 1,
+    ),
+  };
   return {
     sessionId: session.id,
     state: session.state,
     expiresAt: session.expiresAt,
-    courses: findCourses(db, session.courseIds),
-    participants: listParticipants(db, session.id).map(({ discordUserId, readyAt }) => ({
-      discordUserId,
-      ready: readyAt !== null,
+    courses,
+    selectedCourse: courses.find((course) => course.id === session.selectedCourseId) ?? null,
+    hostDiscordId: host?.discordUserId ?? null,
+    roomId: session.roomId,
+    participants: participants.map((entry) => ({
+      discordUserId: entry.discordUserId,
+      ready: entry.readyAt !== null,
+      votedCourseId: entry.votedCourseId,
+      hostDeclined: entry.hostDeclined,
+      hostVolunteered: entry.hostVolunteered,
     })),
+    support,
+    cancellation:
+      session.state === "CANCELLED"
+        ? explainCancellation({
+            allReady: participants.every((entry) => entry.readyAt !== null),
+            majorityVoted: hasMajority(support.cancel),
+            hasHost: host !== undefined,
+            hasRoom: session.roomId !== null,
+          })
+        : null,
   };
 }
 

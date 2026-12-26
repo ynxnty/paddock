@@ -25,12 +25,20 @@ export class FakeDiscord implements DiscordGateway {
   /** Session threads by ID, with the latest version of their one message. */
   readonly threads = new Map<
     string,
-    { sessionId: number; members: string[]; view?: SessionView }
+    {
+      sessionId: number;
+      members: string[];
+      view?: SessionView;
+      messageId?: string;
+      /** How many messages were posted, and so notified the Players, rather than edited. */
+      posts: number;
+    }
   >();
   readonly deletedThreads: string[] = [];
   readonly notifications: string[] = [];
   readonly taReviews: TaSubmission[] = [];
   readonly adminLogs: string[] = [];
+  readonly staffNotices: string[] = [];
   readonly roleSyncs: string[] = [];
   readonly failingChannels = new Set<string>();
   offline = false;
@@ -52,7 +60,7 @@ export class FakeDiscord implements DiscordGateway {
   async openSessionThread(sessionId: number): Promise<string> {
     await this.call();
     const threadId = `thread-${sessionId}`;
-    this.threads.set(threadId, { sessionId, members: [] });
+    this.threads.set(threadId, { sessionId, members: [], posts: 0 });
     return threadId;
   }
 
@@ -75,7 +83,19 @@ export class FakeDiscord implements DiscordGateway {
       return null;
     }
     thread.view = view;
-    return existingMessageId ?? `message-${this.nextMessageId++}`;
+    if (thread.messageId === undefined || thread.messageId !== existingMessageId) {
+      thread.messageId = `message-${this.nextMessageId++}`;
+      thread.posts += 1;
+    }
+    return thread.messageId;
+  }
+
+  async deleteMessage(channelId: string, messageId: string): Promise<void> {
+    await this.call();
+    const thread = this.threads.get(channelId);
+    if (thread?.messageId === messageId) {
+      thread.messageId = undefined;
+    }
   }
 
   async syncRecordHolderRole(roleId: string, holderDiscordId: string | null): Promise<void> {
@@ -96,6 +116,11 @@ export class FakeDiscord implements DiscordGateway {
   async notifyAdminLog(content: string): Promise<void> {
     await this.call();
     this.adminLogs.push(content);
+  }
+
+  async notifyStaff(content: string): Promise<void> {
+    await this.call();
+    this.staffNotices.push(content);
   }
 
   async publishPanel(

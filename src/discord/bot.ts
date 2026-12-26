@@ -97,6 +97,13 @@ export function createDiscordGateway(client: Client, env: EnvConfig): DiscordGat
       );
       return messageId ?? null;
     },
+    async deleteMessage(channelId, messageId) {
+      const goneCodes = [RESTJSONErrorCodes.UnknownChannel, RESTJSONErrorCodes.UnknownMessage];
+      await ignoreApiError(goneCodes, async () => {
+        const channel = await fetchSendableChannel(channelId);
+        await channel.messages.delete(messageId);
+      });
+    },
     async deleteThread(threadId) {
       await ignoreApiError(RESTJSONErrorCodes.UnknownChannel, async () => {
         const channel = await client.channels.fetch(threadId);
@@ -156,6 +163,13 @@ export function createDiscordGateway(client: Client, env: EnvConfig): DiscordGat
     async notifyAdminLog(content) {
       const channel = await fetchSendableChannel(env.ADMIN_LOG_CHANNEL_ID);
       await channel.send({ content, allowedMentions: { parse: [] } });
+    },
+    async notifyStaff(content) {
+      const channel = await fetchSendableChannel(env.ADMIN_LOG_CHANNEL_ID);
+      await channel.send({
+        content: `<@&${env.STAFF_ROLE_ID}> ${content}`,
+        allowedMentions: { roles: [env.STAFF_ROLE_ID] },
+      });
     },
     async publishPanel(channelId, existingMessageId, view) {
       return publish(channelId, existingMessageId, renderPanel(view));

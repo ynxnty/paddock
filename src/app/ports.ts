@@ -1,4 +1,4 @@
-import type { SessionState, TaSubmission } from "../domain/index.js";
+import type { CancellationReason, SessionState, TaSubmission, VoteTally } from "../domain/index.js";
 
 export interface PanelCourse {
   id: string;
@@ -22,8 +22,23 @@ export interface SessionView {
   sessionId: number;
   state: SessionState;
   expiresAt: number | null;
+  /** The Courses to vote on. */
   courses: PanelCourse[];
-  participants: { discordUserId: string; ready: boolean }[];
+  selectedCourse: PanelCourse | null;
+  hostDiscordId: string | null;
+  roomId: string | null;
+  participants: SessionViewParticipant[];
+  support: { hostChange: VoteTally; cancel: VoteTally; finish: VoteTally };
+  /** Null unless the Session is cancelled. */
+  cancellation: CancellationReason | null;
+}
+
+export interface SessionViewParticipant {
+  discordUserId: string;
+  ready: boolean;
+  votedCourseId: string | null;
+  hostDeclined: boolean;
+  hostVolunteered: boolean;
 }
 
 /**
@@ -40,6 +55,7 @@ export interface DiscordGateway {
     existingMessageId: string | null,
     view: SessionView,
   ): Promise<string | null>;
+  deleteMessage(channelId: string, messageId: string): Promise<void>;
   deleteThread(threadId: string): Promise<void>;
   /** Leaves the role on the given member only, or on nobody when null. */
   syncRecordHolderRole(roleId: string, holderDiscordId: string | null): Promise<void>;
@@ -47,6 +63,8 @@ export interface DiscordGateway {
   /** Posts the submission with approve and reject buttons for Staff. */
   requestTaReview(submission: TaSubmission): Promise<void>;
   notifyAdminLog(content: string): Promise<void>;
+  /** Like `notifyAdminLog`, but mentions the Staff role. */
+  notifyStaff(content: string): Promise<void>;
   /** Edits the existing message, or posts a new one if it is null or deleted. Returns its ID. */
   publishPanel(
     channelId: string,

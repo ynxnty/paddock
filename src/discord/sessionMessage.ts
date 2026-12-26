@@ -1,67 +1,200 @@
-import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder } from "discord.js";
-import type { SessionView } from "../app/index.js";
-import { MINUTE_MS, QUEUE_COOLDOWN_MS } from "../domain/index.js";
+import {
+  ActionRowBuilder,
+  ButtonBuilder,
+  ButtonStyle,
+  EmbedBuilder,
+  type MessageActionRowComponentBuilder,
+  StringSelectMenuBuilder,
+} from "discord.js";
+import type { PanelCourse, SessionView, SessionViewParticipant } from "../app/index.js";
+import {
+  type CancellationReason,
+  HOST_ONLY_FINISH_MS,
+  isBeforeRace,
+  MINUTE_MS,
+  QUEUE_COOLDOWN_MS,
+  type VoteTally,
+} from "../domain/index.js";
 import { encodeCustomId } from "./customId.js";
 import { formatCourses } from "./panels.js";
 
 const SESSION_COLOR = 0x1f6feb;
 
+const CANCELLATION_TEXTS: Record<CancellationReason, string> = {
+  ready_check_timeout: `時間内に全員の参加が確定しなかったため、中止しました。確定済みのPlayerはMatch Queueの先頭に戻りました。未確定のPlayerは${QUEUE_COOLDOWN_MS / MINUTE_MS}分間参加できません。`,
+  majority_vote: "過半数が中止に同意したため、このSessionを中止しました。",
+  no_host: "Hostを引き受けるPlayerがいないため、このSessionを中止しました。",
+  room_timeout: "時間内にルームIDが入力されなかったため、このSessionを中止しました。",
+  voided: "このSessionは中止されました。",
+};
+
+type Row = ActionRowBuilder<MessageActionRowComponentBuilder>;
+
 export interface SessionMessage {
   content: string;
   allowedMentions: { users: string[] };
   embeds: EmbedBuilder[];
-  components: ActionRowBuilder<ButtonBuilder>[];
+  components: Row[];
 }
 
-/** The one message in a Session's thread, edited as the Session moves on. */
+/** The one message in a Session's thread, edited or posted again as the Session moves on. */
 export function renderSessionMessage(view: SessionView): SessionMessage {
   const userIds = view.participants.map((participant) => participant.discordUserId);
   const embed = new EmbedBuilder()
     .setColor(SESSION_COLOR)
     .setTitle(`Session #${view.sessionId}`)
     .setDescription(describe(view))
-    .addFields(
-      { name: "参加者", value: formatParticipants(view) },
-      { name: "投票対象のコース", value: formatCourses(view.courses) },
-    );
+    .addFields(courseField(view));
+  if (view.roomId !== null) {
+    embed.addFields({ name: "ルームID", value: `\`${formatRoomId(view.roomId)}\`` });
+  }
+  embed.addFields({ name: "参加者", value: formatParticipants(view) });
   return {
     content: userIds.map(mention).join(" "),
     allowedMentions: { users: userIds },
     embeds: [embed],
-    components: view.state === "READY_CHECK" ? [readyButton(view.sessionId)] : [],
+    components: controls(view),
   };
 }
 
-function describe({ state, expiresAt, participants }: SessionView): string {
-  switch (state) {
-    case "READY_CHECK": {
-      const deadline = expiresAt === null ? "" : `<t:${Math.floor(expiresAt / 1000)}:R> までに`;
+function describe(view: SessionView): string {
+  const deadline = view.expiresAt === null ? "" : `${relativeTime(view.expiresAt)} までに`;
+  const host = `Hostの ${view.hostDiscordId === null ? "Player" : mention(view.hostDiscordId)}`;
+  switch (view.state) {
+    case "READY_CHECK":
       return `${deadline}「参加確定」を押してください。全員が確定するとHostとコースを決めます。`;
-    }
+    case "HOST_VOTE":
+      return `${deadline}走りたいコースに投票してください（変更できます）。同票の場合は抽選です。\n${host} は、引き受けられない場合に「Hostを辞退」を押してください。`;
+    case "ROOM_SETUP":
+      return `コースが決まりました。${host} は${deadline}GT7で非公開ロビーを作成し、「ルームIDを入力」から16桁のルームIDを共有してください。`;
+    case "RACING":
+      return `ルームIDを使って入室し、レースを始めてください。\nレースが終わったら、${host} が「レース終了・結果提出へ」を押してください。ルームIDの発行から${HOST_ONLY_FINISH_MS / MINUTE_MS}分後以降は、Host以外の過半数でも進められます。`;
+    case "SUBMITTING":
+      return "レースが終了しました。結果の提出に進みます。";
+    case "DISPUTED":
+      return "Staffが確認しています。対応が終わるまでお待ちください。このスレッドは削除されません。";
+    case "COMPLETED":
+      return "このSessionは完了しました。";
     case "CANCELLED":
-      return participants.every((participant) => participant.ready)
-        ? "このSessionは中止されました。"
-        : `時間内に全員の参加が確定しなかったため、中止しました。確定済みのPlayerはMatch Queueの先頭に戻りました。未確定のPlayerは${QUEUE_COOLDOWN_MS / MINUTE_MS}分間参加できません。このスレッドはまもなく削除されます。`;
-    default:
-      return "全員の参加が確定しました。";
+      return `${CANCELLATION_TEXTS[view.cancellation ?? "voided"]}\nこのスレッドはまもなく削除されます。`;
   }
 }
 
-function formatParticipants({ participants }: SessionView): string {
-  return participants
-    .map(({ discordUserId, ready }) => `${ready ? "✅" : "⬜"} ${mention(discordUserId)}`)
+function courseField(view: SessionView): { name: string; value: string } {
+  if (view.selectedCourse !== null) {
+    return { name: "コース", value: formatCourse(view.selectedCourse) };
+  }
+  if (view.state !== "HOST_VOTE") {
+    return { name: "投票対象のコース", value: formatCourses(view.courses) };
+  }
+  const lines = view.courses.map((course) => {
+    const votes = view.participants.filter((entry) => entry.votedCourseId === course.id).length;
+    return `・${formatCourse(course)}: ${votes}票`;
+  });
+  return { name: "投票対象のコース", value: lines.join("\n") };
+}
+
+function formatCourse({ name, laps }: PanelCourse): string {
+  return `${name}（${laps}周）`;
+}
+
+/** In groups of four, which are easier to type on a console. */
+function formatRoomId(roomId: string): string {
+  return roomId.replace(/\d{4}(?=\d)/g, "$& ");
+}
+
+function formatParticipants(view: SessionView): string {
+  return view.participants
+    .map(
+      (entry) =>
+        `${participantIcon(view, entry)} ${mention(entry.discordUserId)}${hostNote(view, entry)}`,
+    )
     .join("\n");
+}
+
+function participantIcon({ state }: SessionView, entry: SessionViewParticipant): string {
+  if (state === "HOST_VOTE") {
+    return entry.votedCourseId === null ? "⬜" : "✅";
+  }
+  return entry.ready ? "✅" : "⬜";
+}
+
+function hostNote(view: SessionView, entry: SessionViewParticipant): string {
+  if (entry.discordUserId === view.hostDiscordId) {
+    return " 👑 Host";
+  }
+  if (!isBeforeRace(view.state)) {
+    return "";
+  }
+  if (entry.hostVolunteered) {
+    return "（Hostに立候補）";
+  }
+  return entry.hostDeclined ? "（Host対象外）" : "";
+}
+
+function controls(view: SessionView): Row[] {
+  const { sessionId, support } = view;
+  const tally = ({ count, needed }: VoteTally) => (count === 0 ? "" : `（${count} / ${needed}）`);
+  const button = (action: string, label: string, style: ButtonStyle) =>
+    new ButtonBuilder()
+      .setCustomId(sessionCustomId(action, sessionId))
+      .setLabel(label)
+      .setStyle(style);
+  const beforeRace = () =>
+    row(
+      button("host_decline", "Hostを辞退", ButtonStyle.Secondary),
+      button("host_volunteer", "Hostに立候補", ButtonStyle.Secondary),
+      button("host_change", `Hostの変更を要求${tally(support.hostChange)}`, ButtonStyle.Secondary),
+      button("cancel_vote", `中止に同意${tally(support.cancel)}`, ButtonStyle.Danger),
+    );
+  switch (view.state) {
+    case "READY_CHECK":
+      return [row(button("ready", "参加確定", ButtonStyle.Success))];
+    case "HOST_VOTE":
+      return [row(courseMenu(view)), beforeRace()];
+    case "ROOM_SETUP":
+      return [row(button("room_modal", "ルームIDを入力", ButtonStyle.Primary)), beforeRace()];
+    case "RACING":
+      return [
+        row(
+          button(
+            "finish_race",
+            `レース終了・結果提出へ${tally(support.finish)}`,
+            ButtonStyle.Primary,
+          ),
+          button("room_modal", "ルームIDを修正", ButtonStyle.Secondary),
+        ),
+      ];
+    default:
+      return [];
+  }
+}
+
+function courseMenu({ sessionId, courses }: SessionView): StringSelectMenuBuilder {
+  return new StringSelectMenuBuilder()
+    .setCustomId(sessionCustomId("vote", sessionId))
+    .setPlaceholder("コースに投票")
+    .addOptions(
+      courses.map((course) => ({
+        label: course.name,
+        description: `${course.laps}周`,
+        value: course.id,
+      })),
+    );
+}
+
+function row(...components: MessageActionRowComponentBuilder[]): Row {
+  return new ActionRowBuilder<MessageActionRowComponentBuilder>().addComponents(components);
+}
+
+export function sessionCustomId(action: string, sessionId: number): string {
+  return encodeCustomId({ domain: "session", action, id: String(sessionId) });
 }
 
 function mention(discordUserId: string): string {
   return `<@${discordUserId}>`;
 }
 
-function readyButton(sessionId: number): ActionRowBuilder<ButtonBuilder> {
-  return new ActionRowBuilder<ButtonBuilder>().addComponents(
-    new ButtonBuilder()
-      .setCustomId(encodeCustomId({ domain: "session", action: "ready", id: String(sessionId) }))
-      .setLabel("参加確定")
-      .setStyle(ButtonStyle.Success),
-  );
+function relativeTime(timestamp: number): string {
+  return `<t:${Math.floor(timestamp / 1000)}:R>`;
 }

@@ -11,7 +11,7 @@ export interface PersistentMessage {
 export function findPersistentMessage(
   db: PaddockDatabase,
   key: string,
-): PersistentMessage | undefined {
+): (PersistentMessage & { updatedAt: number }) | undefined {
   return db.select().from(persistentMessages).where(eq(persistentMessages.key, key)).get();
 }
 
