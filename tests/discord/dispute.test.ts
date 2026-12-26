@@ -100,5 +100,7 @@ describe("dispute_controls", () => {
     for (const text of ["\\*x\\*", "P0009", "P0001", "P0002、P0003", "完走者がいません"]) {
       expect(invalid).toContain(text);
     }
+    const long = { ...problems, unreadable: ["*".repeat(9000)] };
+    expect((await run({ outcome: "invalid_ranks", problems: long }))?.length).toBeLessThan(2000);
   });
 });

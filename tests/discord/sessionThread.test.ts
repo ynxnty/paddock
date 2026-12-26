@@ -304,11 +304,34 @@ describe("session_thread", () => {
     expect(() => submitting(table, {}, "DISPUTED")).not.toThrow();
   });
 
+  it("reopens_an_archived_thread_before_changing_its_messages", async () => {
+    const thread = {
+      isSendable: () => true,
+      isThread: () => true,
+      archived: true,
+      setArchived: async (archived: boolean) => {
+        thread.archived = archived;
+      },
+      messages: {
+        edit: async () => {
+          if (thread.archived) {
+            throw apiError(50_083, 400);
+          }
+          return { id: "m" };
+        },
+      },
+    };
+    const target = gateway(async () => thread);
+    expect(await target.publishSessionMessage("t", "m", VIEW)).toBe("m");
+  });
+
   it("deletes_the_old_message_before_a_repost_even_if_it_is_already_gone", async () => {
     const deleted: string[] = [];
     let error: Error | undefined;
     const channel = {
       isSendable: () => true,
+      isThread: () => true,
+      archived: false,
       messages: {
         delete: async (id: string) => {
           if (error !== undefined) {

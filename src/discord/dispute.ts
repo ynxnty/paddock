@@ -26,13 +26,15 @@ import { denialMessage, readSessionId, type SessionAction } from "./sessionProgr
 
 const REASON_FIELD = "reason";
 
+const QUOTE_MAX_LENGTH = 200;
+
 const RANKS_FORMAT =
   "`ranks` には、参加者全員のPlayer IDを1位から順に並べ、DNFのPlayerは `DNF` の後に続けてください（例: `P0003 P0001 DNF P0002`）。";
 
 const RESOLVED_TEXTS: Record<DisputeResolution, string> = {
-  finalize: "の結果を確定しました。レーティングとDNFのペナルティを反映しました。",
+  finalize: "の結果を確定しました。MMRとDNFによるPenalty Levelを反映しました。",
   reopen: "を結果提出に差し戻しました。承認は全員分やり直しです。",
-  void: "を無効にしました。レーティングとペナルティは変わりません。",
+  void: "を無効にしました。MMRとPenalty Levelは変わりません。",
 };
 
 /** Opens the modal that asks for a reason, for participants only. */
@@ -126,10 +128,15 @@ function resolveMessage(
   }
 }
 
+/** Normalized input can be much longer than what was typed, and a reply is limited to 2000 characters. */
+function quoteUnreadable(words: string[]): string[] {
+  return words.length === 0 ? [] : [escapeUserText(words.join(" ").slice(0, QUOTE_MAX_LENGTH))];
+}
+
 function describeProblems(problems: StandingsProblems): string[] {
   const { unreadable, strangerPlayerIds, repeatedPlayerIds, missingPlayerIds } = problems;
   const lists: [string, string[]][] = [
-    ["読み取れない入力", unreadable.map(escapeUserText)],
+    ["読み取れない入力", quoteUnreadable(unreadable)],
     ["参加者ではないPlayer", strangerPlayerIds.map(formatPlayerId)],
     ["重複しているPlayer", repeatedPlayerIds.map(formatPlayerId)],
     ["不足しているPlayer", missingPlayerIds.map(formatPlayerId)],

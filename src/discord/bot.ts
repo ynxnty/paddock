@@ -35,6 +35,10 @@ export function createDiscordGateway(client: Client, env: EnvConfig): DiscordGat
     if (!channel?.isSendable()) {
       throw new Error(`Channel ${channelId} does not accept messages`);
     }
+    if (channel.isThread() && channel.archived) {
+      // Discord archives a quiet thread after a day, and then refuses edits and deletions in it.
+      await channel.setArchived(false);
+    }
     return channel;
   }
 

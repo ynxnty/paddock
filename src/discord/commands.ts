@@ -6,7 +6,12 @@ import {
   SlashCommandBuilder,
 } from "discord.js";
 import type { EnvConfig } from "../config/index.js";
-import { IGN_MAX_LENGTH, REPORT_CATEGORIES } from "../domain/index.js";
+import {
+  DISPUTE_RESOLUTIONS,
+  type DisputeResolution,
+  IGN_MAX_LENGTH,
+  REPORT_CATEGORIES,
+} from "../domain/index.js";
 
 /** Keeps notices that quote the reason below the 2000-character limit of a message. */
 export const REASON_MAX_LENGTH = 1000;
@@ -37,6 +42,12 @@ export type CommandPath = keyof typeof COMMAND_ACCESS;
 const REPORT_CATEGORY_LABELS: Record<(typeof REPORT_CATEGORIES)[number], string> = {
   malicious: "悪質妨害",
   unclean: "意図しない不注意接触",
+};
+
+const DISPUTE_RESOLUTION_LABELS: Record<DisputeResolution, string> = {
+  finalize: "確定",
+  reopen: "差し戻し",
+  void: "無効化",
 };
 
 export function buildCommandPayloads(): RESTPostAPIChatInputApplicationCommandsJSONBody[] {
@@ -185,9 +196,10 @@ export function buildCommandPayloads(): RESTPostAPIChatInputApplicationCommandsJ
               .setDescription("解決方法")
               .setRequired(true)
               .addChoices(
-                { name: "確定 (finalize)", value: "finalize" },
-                { name: "差し戻し (reopen)", value: "reopen" },
-                { name: "無効化 (void)", value: "void" },
+                DISPUTE_RESOLUTIONS.map((value) => ({
+                  name: `${DISPUTE_RESOLUTION_LABELS[value]} (${value})`,
+                  value,
+                })),
               ),
           )
           .addStringOption((option) =>

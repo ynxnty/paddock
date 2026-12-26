@@ -557,6 +557,7 @@ impl.Bind(ref.component("app").operation("sync_session_thread")) {
         impl.symbol("session_thread::shows_a_reopened_table_that_still_has_too_few_finishers"),
         impl.symbol("session_thread::shows_the_mmr_changes_of_a_completed_session"),
         impl.symbol("session_thread::stays_within_the_field_limit_of_discord_with_sixteen_players"),
+        impl.symbol("session_thread::reopens_an_archived_thread_before_changing_its_messages"),
         impl.symbol("session_thread::deletes_the_old_message_before_a_repost_even_if_it_is_already_gone"),
         impl.symbol("submission::notifies_the_players_only_when_there_is_a_table_to_approve_or_a_result"),
         impl.symbol("session_progress::notifies_the_players_of_every_new_state_but_not_of_single_votes"),
@@ -598,5 +599,6 @@ impl.Bind(ref.invariant("inv_session_04")) {
         impl.symbol("submission_rules::leaves_a_session_to_staff_once_half_of_the_players_are_dnf"),
         impl.symbol("submission::does_not_let_a_dnf_player_approve"),
         impl.symbol("submission::goes_to_staff_as_soon_as_half_of_the_players_are_dnf"),
+        impl.symbol("dispute::lets_the_players_correct_a_reopened_table_that_has_too_many_dnfs"),
     ]
 }
