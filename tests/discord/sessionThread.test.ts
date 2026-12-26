@@ -1,9 +1,21 @@
 import { ChannelType, type Client, Collection, DiscordAPIError } from "discord.js";
 import { beforeEach, describe, expect, it } from "vitest";
-import type { SessionView } from "../../src/app/index.js";
+import type { SessionView, SessionViewParticipant } from "../../src/app/index.js";
 import { parseEnv } from "../../src/config/index.js";
 import { createDiscordGateway, renderSessionMessage } from "../../src/discord/index.js";
 import { VALID_ENV } from "../support/env.js";
+
+const UNDECIDED: Omit<SessionViewParticipant, "playerId" | "discordUserId" | "ign"> = {
+  ready: false,
+  votedCourseId: null,
+  hostDeclined: false,
+  hostVolunteered: false,
+  declaredRank: null,
+  isDnf: false,
+  dnfVotes: { count: 0, needed: 2 },
+  approved: false,
+  mmr: null,
+};
 
 const VIEW: SessionView = {
   sessionId: 7,
@@ -14,25 +26,22 @@ const VIEW: SessionView = {
   hostDiscordId: null,
   roomId: null,
   participants: [
-    {
-      discordUserId: "1",
-      ready: true,
-      votedCourseId: null,
-      hostDeclined: false,
-      hostVolunteered: false,
-    },
-    {
-      discordUserId: "2",
-      ready: false,
-      votedCourseId: null,
-      hostDeclined: false,
-      hostVolunteered: false,
-    },
+    { ...UNDECIDED, playerId: 1, discordUserId: "1", ign: "Alice", ready: true },
+    { ...UNDECIDED, playerId: 2, discordUserId: "2", ign: "Bob" },
   ],
   support: {
     hostChange: { count: 0, needed: 1 },
     cancel: { count: 0, needed: 2 },
     finish: { count: 0, needed: 1 },
+  },
+  submission: {
+    proofCount: 0,
+    latestProofUrl: null,
+    undeclaredPlayerIds: [],
+    duplicateRanks: [],
+    missingRanks: [1, 2],
+    isApprovable: false,
+    approval: { count: 0, needed: 2 },
   },
   cancellation: null,
 };
@@ -144,7 +153,7 @@ describe("session_thread", () => {
       ["HOST_VOTE", ["vote", ...beforeRace]],
       ["ROOM_SETUP", ["room_modal", ...beforeRace]],
       ["RACING", ["finish_race", "room_modal"]],
-      ["SUBMITTING", []],
+      ["SUBMITTING", ["rank", "dnf_proxy", "approve"]],
       ["DISPUTED", []],
       ["COMPLETED", []],
       ["CANCELLED", []],
@@ -183,6 +192,97 @@ describe("session_thread", () => {
     const racingEmbed = JSON.stringify(racing.embeds);
     expect(racingEmbed).toContain("鈴鹿サーキット（10周）");
     expect(racingEmbed).toContain("`1234 5678 9012 3456`");
+  });
+
+  const submitting = (
+    results: Partial<SessionViewParticipant>[],
+    submission: Partial<SessionView["submission"]> = {},
+    state: SessionView["state"] = "SUBMITTING",
+  ) => {
+    const message = renderSessionMessage({
+      ...VIEW,
+      state,
+      hostDiscordId: "1",
+      participants: results.map((result, index) => ({
+        ...UNDECIDED,
+        playerId: index + 1,
+        discordUserId: String(index + 1),
+        ign: `IGN ${index + 1}`,
+        ...result,
+      })),
+      submission: { ...VIEW.submission, ...submission },
+    });
+    return {
+      embed: JSON.stringify(message.embeds),
+      menus: message.components.map((row) => JSON.parse(JSON.stringify(row)).components[0]),
+    };
+  };
+
+  it("shows_the_result_table_with_warnings_and_opens_approval_once_they_are_gone", () => {
+    const open = submitting([{ declaredRank: 2 }, { declaredRank: 2 }, {}, { isDnf: true }], {
+      undeclaredPlayerIds: [3],
+      duplicateRanks: [2],
+      missingRanks: [1, 3],
+    });
+    expect(open.embed).toMatch(
+      /\*\*2位\*\* <@1> 👑.*\*\*2位\*\* <@2>.*\*\*未入力\*\* <@3>.*\*\*DNF\*\* <@4>/,
+    );
+    expect(open.embed).toContain("順位が未入力: 1人");
+    expect(open.embed).toContain("順位が重複: 2位");
+    expect(open.embed).not.toContain("該当者がいない順位");
+    expect(open.embed).toContain("Result Proofが未提出");
+    const [rank, dnf, approve] = open.menus;
+    expect(rank.options.map(({ value }: { value: string }) => value)).toEqual(["1", "2", "3", "4"]);
+    expect(dnf.options).toMatchObject([
+      { label: "IGN 1", description: "P0001", value: "1" },
+      { label: "IGN 2", value: "2" },
+      { label: "IGN 3", value: "3" },
+    ]);
+    expect(approve.disabled).toBe(true);
+
+    const ready = submitting([{ declaredRank: 2, approved: true }, { declaredRank: 1 }], {
+      proofCount: 1,
+      latestProofUrl: "https://cdn.discordapp.com/result.png",
+      missingRanks: [],
+      isApprovable: true,
+      approval: { count: 1, needed: 2 },
+    });
+    expect(ready.embed).toMatch(/1位\*\* <@2>.*2位\*\* <@1> 👑 ✅/);
+    expect(ready.embed).not.toContain("⚠️");
+    expect(ready.embed).toContain("https://cdn.discordapp.com/result.png");
+    expect(ready.menus[2]).toMatchObject({ disabled: false, label: "結果を承認（1 / 2）" });
+  });
+
+  it("shows_the_gap_that_is_left_once_everyone_has_declared", () => {
+    const { embed } = submitting([{ declaredRank: 1 }, { declaredRank: 3 }, { isDnf: true }], {
+      missingRanks: [2],
+    });
+    expect(embed).toContain("該当者がいない順位: 2位");
+  });
+
+  it("shows_the_mmr_changes_of_a_completed_session", () => {
+    const { embed } = submitting(
+      [
+        { isDnf: true, mmr: { before: 1500, after: 1413 } },
+        { declaredRank: 1, mmr: { before: 1500, after: 1612 } },
+      ],
+      {},
+      "COMPLETED",
+    );
+    expect(embed).toMatch(/1位\*\* <@2> 1500 → 1612（\+112）.*DNF\*\* <@1> 1500 → 1413（-87）/);
+    expect(embed).toContain("<t:1800000000:R>");
+    expect(embed).not.toContain("提出状況");
+  });
+
+  it("stays_within_the_field_limit_of_discord_with_sixteen_players", () => {
+    const longId = (index: number) => `12345678901234567${String(index).padStart(3, "0")}`;
+    const busy = (index: number) => ({
+      discordUserId: longId(index),
+      declaredRank: 16,
+      approved: true,
+      dnfVotes: { count: 8, needed: 9 },
+    });
+    expect(() => submitting(Array.from({ length: 16 }, (_, index) => busy(index)))).not.toThrow();
   });
 
   it("deletes_the_old_message_before_a_repost_even_if_it_is_already_gone", async () => {

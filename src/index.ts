@@ -4,9 +4,11 @@ import {
   advanceMapRotation,
   advanceMatchmaking,
   advanceSessions,
+  approveResults,
   checkRoomIdEntry,
   confirmReady,
   decayPenalties,
+  declareRank,
   declineHost,
   ErrorReporter,
   finishRace,
@@ -19,6 +21,7 @@ import {
   Outbox,
   PanelPublisher,
   PollingWorker,
+  proposeDnf,
   registerPlayer,
   requestHostChange,
   reviewTimeAttack,
@@ -26,6 +29,7 @@ import {
   runRotationAction,
   setPenaltyLevel,
   setupPanels,
+  submitProof,
   submitRoomId,
   submitTimeAttack,
   updatePlayerIgn,
@@ -40,11 +44,13 @@ import {
   createAdminRotationHandler,
   createAdminSetupHandler,
   createAdminTaRevokeHandler,
+  createApproveHandler,
   createCancelVoteHandler,
   createCourseAutocompleteHandler,
   createCourseVoteHandler,
   createDiscordClient,
   createDiscordGateway,
+  createDnfHandler,
   createFinishRaceHandler,
   createHostChangeHandler,
   createHostDeclineHandler,
@@ -52,9 +58,11 @@ import {
   createProfileIgnHandler,
   createQueueJoinHandler,
   createQueueLeaveHandler,
+  createRankHandler,
   createRegisterHandler,
   createRoomIdButtonHandler,
   createRoomIdModalHandler,
+  createSessionProofHandler,
   createSessionReadyHandler,
   createStatusHandler,
   createTaApproveHandler,
@@ -244,6 +252,33 @@ export async function bootstrap(): Promise<void> {
       "everyone",
       createFinishRaceHandler((sessionId, userId) =>
         withEffects(finishRace(dbHandle, sessionId, userId)),
+      ),
+    )
+    .selectMenu(
+      "session:rank",
+      "everyone",
+      createRankHandler((sessionId, userId, rank) =>
+        withEffects(declareRank(dbHandle, sessionId, userId, rank)),
+      ),
+    )
+    .selectMenu(
+      "session:dnf_proxy",
+      "everyone",
+      createDnfHandler((sessionId, userId, targetPlayerId) =>
+        withEffects(proposeDnf(dbHandle, sessionId, userId, targetPlayerId)),
+      ),
+    )
+    .button(
+      "session:approve",
+      "everyone",
+      createApproveHandler((sessionId, userId) =>
+        withEffects(approveResults(dbHandle, sessionId, userId)),
+      ),
+    )
+    .command(
+      "session proof",
+      createSessionProofHandler((threadId, userId, image) =>
+        withEffects(submitProof(dbHandle, threadId, userId, image)),
       ),
     )
     .command(

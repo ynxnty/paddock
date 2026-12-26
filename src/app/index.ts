@@ -33,8 +33,10 @@ export type {
   RankedCourse,
   SessionView,
   SessionViewParticipant,
+  SubmissionView,
 } from "./ports.js";
 export { advanceMapRotation, type RotationReport, runRotationAction } from "./rotation.js";
+export type { ParticipationDenial } from "./sessionActions.js";
 export {
   advanceSessions,
   type CourseVoteResult,
@@ -45,7 +47,6 @@ export {
   finishRace,
   type HostChangeResult,
   type MajorityVoteResult,
-  type ParticipationDenial,
   type RoomIdEntryCheck,
   type RoomIdResult,
   requestHostChange,
@@ -57,6 +58,16 @@ export {
 } from "./sessionProgress.js";
 export { GracefulShutdown, type GracefulShutdownOptions } from "./shutdown.js";
 export { initializeDatabase } from "./startup.js";
+export {
+  type ApproveResultsResult,
+  approveResults,
+  type DeclareRankResult,
+  declareRank,
+  type ProposeDnfResult,
+  proposeDnf,
+  type SubmitProofResult,
+  submitProof,
+} from "./submission.js";
 export {
   type CourseChoice,
   listCourseChoices,

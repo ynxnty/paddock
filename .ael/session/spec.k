@@ -132,6 +132,33 @@ ael.Operation(ref.component("domain"), "mutate_submission_table") {
     preserves = [ref.invariant("inv_session_03")]
 }
 
+ael.Operation(ref.component("app"), "declare_result") {
+    title = "Declare a rank or DNF"
+    statement = "Saves a Player's own rank, or a DNF set by the Host or a majority, and escalates a mass DNF to Staff."
+    satisfies = [
+        ref.requirement("req_session_02"),
+        ref.requirement("req_session_03"),
+    ]
+    preserves = [
+        ref.invariant("inv_session_03"),
+        ref.invariant("inv_session_04"),
+    ]
+}
+
+ael.Operation(ref.component("app"), "approve_results") {
+    title = "Approve and settle results"
+    statement = "Records approvals of a valid table and completes the Session once at the quorum with ratings and DNF penalties."
+    satisfies = [
+        ref.requirement("req_rating_01"),
+        ref.requirement("req_mod_01"),
+    ]
+    preserves = [
+        ref.invariant("inv_session_02"),
+        ref.invariant("inv_session_04"),
+        ref.invariant("inv_rating_01"),
+    ]
+}
+
 ael.Operation(ref.component("app"), "submit_result_proof") {
     title = "Record and archive Result Proof"
     statement = "Records a participant's result screenshot and queues archival to the permanent proof archive channel."
@@ -395,6 +422,75 @@ impl.Bind(ref.component("app").operation("finish_race")) {
     ]
 }
 
+impl.Bind(ref.component("domain").operation("mutate_submission_table")) {
+    code = [
+        impl.symbol("reviseResult", "src/domain/submission.ts"),
+        impl.symbol("findTableIssues", "src/domain/submission.ts"),
+    ]
+    verified_by = [
+        impl.symbol("submission_rules::voids_every_approval_when_one_result_changes"),
+        impl.symbol("submission_rules::lists_undeclared_players_and_duplicate_and_missing_ranks"),
+    ]
+}
+
+impl.Bind(ref.component("domain").operation("approve_or_dispute_submission")) {
+    code = [
+        impl.symbol("assessSubmission", "src/domain/submission.ts"),
+        impl.symbol("rankFinalStandings", "src/domain/submission.ts"),
+    ]
+    verified_by = [
+        impl.symbol("submission_rules::opens_approval_only_for_a_gapless_table_with_a_proof"),
+        impl.symbol("submission_rules::needs_approvals_from_more_than_half_of_all_players"),
+        impl.symbol("submission_rules::leaves_a_session_to_staff_once_half_of_the_players_are_dnf"),
+        impl.symbol("submission_rules::puts_every_dnf_in_the_same_last_place"),
+    ]
+}
+
+impl.Bind(ref.component("app").operation("declare_result")) {
+    code = [
+        impl.symbol("declareRank", "src/app/submission.ts"),
+        impl.symbol("proposeDnf", "src/app/submission.ts"),
+    ]
+    verified_by = [
+        impl.symbol("submission::lets_players_declare_any_rank_and_shows_conflicts_and_gaps"),
+        impl.symbol("submission::marks_a_dnf_at_once_for_the_host_until_the_player_declares_a_rank_again"),
+        impl.symbol("submission::marks_a_dnf_once_a_majority_of_the_players_votes_for_it"),
+        impl.symbol("submission::lets_a_player_admit_their_own_dnf"),
+        impl.symbol("submission::clears_every_approval_when_a_rank_or_a_dnf_changes"),
+        impl.symbol("submission::goes_to_staff_as_soon_as_half_of_the_players_are_dnf"),
+        impl.symbol("submission_controls::passes_on_the_selected_rank_and_player"),
+        impl.symbol("submission_controls::explains_every_dnf_and_approval_result"),
+    ]
+}
+
+impl.Bind(ref.component("app").operation("approve_results")) {
+    code = [
+        impl.symbol("approveResults", "src/app/submission.ts"),
+        impl.symbol("completeSession", "src/app/submission.ts"),
+    ]
+    verified_by = [
+        impl.symbol("submission::refuses_approval_until_the_table_is_valid_and_has_a_proof"),
+        impl.symbol("submission::refuses_approval_without_any_proof"),
+        impl.symbol("submission::does_not_let_a_dnf_player_approve"),
+        impl.symbol("submission::rates_everyone_once_when_the_quorum_approves"),
+        impl.symbol("submission::treats_all_dnf_players_as_tied_for_last"),
+        impl.symbol("submission::carries_ratings_and_the_peak_over_to_the_next_session"),
+        impl.symbol("submission::deletes_the_thread_twenty_minutes_after_completion"),
+        impl.symbol("submission_controls::explains_every_dnf_and_approval_result"),
+    ]
+}
+
+impl.Bind(ref.component("app").operation("submit_result_proof")) {
+    code = [impl.symbol("submitProof", "src/app/submission.ts")]
+    verified_by = [
+        impl.symbol("submission_rules::accepts_only_images_whose_type_and_extension_agree_and_that_the_bot_can_upload"),
+        impl.symbol("submission::archives_every_result_proof_with_its_session_even_after_an_outage"),
+        impl.symbol("submission::accepts_a_proof_only_as_an_image_from_a_participant_in_the_session_thread"),
+        impl.symbol("submission_controls::shows_an_accepted_proof_to_everyone_and_a_refusal_only_to_the_player"),
+        impl.symbol("discord_gateway::uploads_its_own_copy_of_a_result_proof_and_retries_when_the_image_is_unavailable"),
+    ]
+}
+
 impl.Bind(ref.component("app").operation("time_out_sessions")) {
     code = [
         impl.symbol("advanceSessions", "src/app/sessionProgress.ts"),
@@ -404,6 +500,7 @@ impl.Bind(ref.component("app").operation("time_out_sessions")) {
         impl.symbol("session_progress::cancels_after_ten_minutes_without_a_room_and_penalizes_only_the_host"),
         impl.symbol("session_progress::does_not_penalize_a_host_whom_discord_never_told_about_the_room_setup"),
         impl.symbol("session_progress::hands_a_race_over_to_staff_after_sixty_minutes_and_keeps_the_thread"),
+        impl.symbol("submission::goes_to_staff_after_thirty_minutes_even_if_only_one_approval_is_missing"),
         impl.symbol("discord_gateway::mentions_the_staff_role_in_a_staff_notice"),
     ]
 }
@@ -418,7 +515,12 @@ impl.Bind(ref.component("app").operation("sync_session_thread")) {
         impl.symbol("session_thread::mentions_everyone_and_offers_the_ready_button_only_during_the_ready_check"),
         impl.symbol("session_thread::offers_only_the_controls_that_the_current_state_accepts"),
         impl.symbol("session_thread::shows_the_votes_the_host_and_then_the_room"),
+        impl.symbol("session_thread::shows_the_result_table_with_warnings_and_opens_approval_once_they_are_gone"),
+        impl.symbol("session_thread::shows_the_gap_that_is_left_once_everyone_has_declared"),
+        impl.symbol("session_thread::shows_the_mmr_changes_of_a_completed_session"),
+        impl.symbol("session_thread::stays_within_the_field_limit_of_discord_with_sixteen_players"),
         impl.symbol("session_thread::deletes_the_old_message_before_a_repost_even_if_it_is_already_gone"),
+        impl.symbol("submission::notifies_the_players_only_when_there_is_a_table_to_approve_or_a_result"),
         impl.symbol("session_progress::notifies_the_players_of_every_new_state_but_not_of_single_votes"),
         impl.symbol("session_thread::reuses_the_thread_that_an_earlier_attempt_created"),
         impl.symbol("session_thread::invites_the_others_when_a_player_has_left_the_server"),
@@ -436,13 +538,25 @@ impl.Bind(ref.invariant("inv_session_01")) {
 }
 
 impl.Bind(ref.invariant("inv_session_02")) {
-    unverified = [impl.Gap { reason = "Pending SUBMITTING validation implementation and Vitest verifier" }]
+    verified_by = [
+        impl.symbol("submission_rules::opens_approval_only_for_a_gapless_table_with_a_proof"),
+        impl.symbol("submission_rules::puts_every_dnf_in_the_same_last_place"),
+        impl.symbol("submission::refuses_approval_until_the_table_is_valid_and_has_a_proof"),
+        impl.symbol("submission::refuses_approval_without_any_proof"),
+    ]
 }
 
 impl.Bind(ref.invariant("inv_session_03")) {
-    unverified = [impl.Gap { reason = "Pending approval reset implementation and Vitest verifier" }]
+    verified_by = [
+        impl.symbol("submission_rules::voids_every_approval_when_one_result_changes"),
+        impl.symbol("submission::clears_every_approval_when_a_rank_or_a_dnf_changes"),
+    ]
 }
 
 impl.Bind(ref.invariant("inv_session_04")) {
-    unverified = [impl.Gap { reason = "Pending DNF approval restriction implementation and Vitest verifier" }]
+    verified_by = [
+        impl.symbol("submission_rules::leaves_a_session_to_staff_once_half_of_the_players_are_dnf"),
+        impl.symbol("submission::does_not_let_a_dnf_player_approve"),
+        impl.symbol("submission::goes_to_staff_as_soon_as_half_of_the_players_are_dnf"),
+    ]
 }

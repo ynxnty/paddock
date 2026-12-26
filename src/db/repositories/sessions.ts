@@ -1,5 +1,5 @@
 import { and, asc, eq, inArray, isNotNull, isNull, lte, notInArray } from "drizzle-orm";
-import type { SessionState, TerminalSessionState } from "../../domain/index.js";
+import type { SessionState, SubmissionEntry, TerminalSessionState } from "../../domain/index.js";
 import type { PaddockDatabase } from "../connection.js";
 import { players, sessionParticipants, sessions } from "../schema.js";
 
@@ -11,6 +11,7 @@ const TERMINAL_STATES = Object.keys({
 
 export interface SessionRecord {
   id: number;
+  seasonId: number;
   state: SessionState;
   threadId: string | null;
   /** The current week's Courses when the Session was created. Never changes afterwards. */
@@ -24,9 +25,9 @@ export interface SessionRecord {
   threadDeletedAt: number | null;
 }
 
-export interface SessionParticipant {
-  playerId: number;
+export interface SessionParticipant extends SubmissionEntry {
   discordUserId: string;
+  ign: string;
   readyAt: number | null;
   votedCourseId: string | null;
   /** Declined or was voted out as Host. Mutually exclusive with `hostVolunteered`. */
@@ -35,10 +36,22 @@ export interface SessionParticipant {
   hostChangeVoted: boolean;
   cancelVoted: boolean;
   finishVoted: boolean;
+  /** Null until the Session is completed. */
+  finalRank: number | null;
+  mmrBefore: number | null;
+  mmrAfter: number | null;
 }
 
 export type ParticipantChoice = Partial<
-  Omit<SessionParticipant, "playerId" | "discordUserId" | "readyAt">
+  Pick<
+    SessionParticipant,
+    | "votedCourseId"
+    | "hostDeclined"
+    | "hostVolunteered"
+    | "hostChangeVoted"
+    | "cancelVoted"
+    | "finishVoted"
+  >
 >;
 
 /** Creates a Session in READY_CHECK and returns its ID. */
@@ -67,6 +80,11 @@ export function insertSession(
 export function findSession(db: PaddockDatabase, id: number): SessionRecord | undefined {
   const row = db.select().from(sessions).where(eq(sessions.id, id)).get();
   return row && toSessionRecord(row);
+}
+
+export function findSessionIdByThread(db: PaddockDatabase, threadId: string): number | undefined {
+  return db.select({ id: sessions.id }).from(sessions).where(eq(sessions.threadId, threadId)).get()
+    ?.id;
 }
 
 /** The Session that keeps this Player out of the Match Queue, if any. */
@@ -125,6 +143,10 @@ export function saveSessionState(
   db.update(sessions).set({ state, expiresAt }).where(eq(sessions.id, id)).run();
 }
 
+export function markSessionCompleted(db: PaddockDatabase, id: number, now: number): void {
+  db.update(sessions).set({ completedAt: now }).where(eq(sessions.id, id)).run();
+}
+
 export function saveSessionHost(
   db: PaddockDatabase,
   id: number,
@@ -154,6 +176,7 @@ export function listParticipants(db: PaddockDatabase, sessionId: number): Sessio
     .select({
       playerId: players.id,
       discordUserId: players.discordUserId,
+      ign: players.ign,
       readyAt: sessionParticipants.readyAt,
       votedCourseId: sessionParticipants.votedCourseId,
       hostDeclined: sessionParticipants.hostDeclined,
@@ -161,6 +184,12 @@ export function listParticipants(db: PaddockDatabase, sessionId: number): Sessio
       hostChangeVoted: sessionParticipants.hostChangeVoted,
       cancelVoted: sessionParticipants.cancelVoted,
       finishVoted: sessionParticipants.finishVoted,
+      declaredRank: sessionParticipants.declaredRank,
+      isDnf: sessionParticipants.isDnf,
+      approvedAt: sessionParticipants.approvedAt,
+      finalRank: sessionParticipants.finalRank,
+      mmrBefore: sessionParticipants.mmrBefore,
+      mmrAfter: sessionParticipants.mmrAfter,
     })
     .from(sessionParticipants)
     .innerJoin(players, eq(players.id, sessionParticipants.playerId))
@@ -175,12 +204,7 @@ export function markReady(
   playerId: number,
   now: number,
 ): void {
-  db.update(sessionParticipants)
-    .set({ readyAt: now })
-    .where(
-      and(eq(sessionParticipants.sessionId, sessionId), eq(sessionParticipants.playerId, playerId)),
-    )
-    .run();
+  updateParticipant(db, sessionId, playerId, { readyAt: now });
 }
 
 export function saveParticipantChoice(
@@ -189,12 +213,36 @@ export function saveParticipantChoice(
   playerId: number,
   choice: ParticipantChoice,
 ): void {
-  db.update(sessionParticipants)
-    .set(choice)
-    .where(
-      and(eq(sessionParticipants.sessionId, sessionId), eq(sessionParticipants.playerId, playerId)),
-    )
-    .run();
+  updateParticipant(db, sessionId, playerId, choice);
+}
+
+/** Saves the results and approvals of all given Players. */
+export function saveSubmissionTable(
+  db: PaddockDatabase,
+  sessionId: number,
+  table: readonly SubmissionEntry[],
+): void {
+  for (const { playerId, declaredRank, isDnf, approvedAt } of table) {
+    updateParticipant(db, sessionId, playerId, { declaredRank, isDnf, approvedAt });
+  }
+}
+
+export function saveApproval(
+  db: PaddockDatabase,
+  sessionId: number,
+  playerId: number,
+  now: number,
+): void {
+  updateParticipant(db, sessionId, playerId, { approvedAt: now });
+}
+
+export function saveFinalResult(
+  db: PaddockDatabase,
+  sessionId: number,
+  playerId: number,
+  result: { finalRank: number; mmrBefore: number; mmrAfter: number },
+): void {
+  updateParticipant(db, sessionId, playerId, result);
 }
 
 export function clearHostChangeVotes(db: PaddockDatabase, sessionId: number): void {
@@ -204,9 +252,24 @@ export function clearHostChangeVotes(db: PaddockDatabase, sessionId: number): vo
     .run();
 }
 
+function updateParticipant(
+  db: PaddockDatabase,
+  sessionId: number,
+  playerId: number,
+  changes: Partial<typeof sessionParticipants.$inferInsert>,
+): void {
+  db.update(sessionParticipants)
+    .set(changes)
+    .where(
+      and(eq(sessionParticipants.sessionId, sessionId), eq(sessionParticipants.playerId, playerId)),
+    )
+    .run();
+}
+
 function toSessionRecord(row: typeof sessions.$inferSelect): SessionRecord {
   return {
     id: row.id,
+    seasonId: row.seasonId,
     // insertSession and saveSessionState are the only writers of this column.
     state: row.state as SessionState,
     threadId: row.threadId,

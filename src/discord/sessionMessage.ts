@@ -9,6 +9,7 @@ import {
 import type { PanelCourse, SessionView, SessionViewParticipant } from "../app/index.js";
 import {
   type CancellationReason,
+  formatPlayerId,
   HOST_ONLY_FINISH_MS,
   isBeforeRace,
   MINUTE_MS,
@@ -48,7 +49,12 @@ export function renderSessionMessage(view: SessionView): SessionMessage {
   if (view.roomId !== null) {
     embed.addFields({ name: "ルームID", value: `\`${formatRoomId(view.roomId)}\`` });
   }
-  embed.addFields({ name: "参加者", value: formatParticipants(view) });
+  embed.addFields({ name: hasResults(view) ? "結果" : "参加者", value: formatParticipants(view) });
+  if (view.state === "SUBMITTING") {
+    embed.addFields({ name: "提出状況", value: formatProgress(view) });
+    // Next to the table, because the Players have to compare the two before they approve.
+    embed.setImage(view.submission.latestProofUrl);
+  }
   return {
     content: userIds.map(mention).join(" "),
     allowedMentions: { users: userIds },
@@ -70,11 +76,19 @@ function describe(view: SessionView): string {
     case "RACING":
       return `ルームIDを使って入室し、レースを始めてください。\nレースが終わったら、${host} が「レース終了・結果提出へ」を押してください。ルームIDの発行から${HOST_ONLY_FINISH_MS / MINUTE_MS}分後以降は、Host以外の過半数でも進められます。`;
     case "SUBMITTING":
-      return "レースが終了しました。結果の提出に進みます。";
+      return [
+        `レースが終了しました。${deadline}結果を確定してください。`,
+        "1. 自分の順位を選ぶ（変更できます）。",
+        "2. `/session proof` で最終リザルト画面の画像を1枚以上提出する。",
+        "3. 全員分がそろったら、内容を確認して「結果を承認」を押す。順位かDNFが変わると、承認は全員分やり直しです。",
+        `切断や無応答のPlayerは「DNFにする」から選んでください。${host} が選ぶとすぐに、ほかの参加者は過半数の投票で反映されます。本人が順位を選び直すと解除されます。`,
+      ].join("\n");
     case "DISPUTED":
       return "Staffが確認しています。対応が終わるまでお待ちください。このスレッドは削除されません。";
-    case "COMPLETED":
-      return "このSessionは完了しました。";
+    case "COMPLETED": {
+      const deletion = view.expiresAt === null ? "" : `${relativeTime(view.expiresAt)} に`;
+      return `結果が確定しました。このスレッドは${deletion}削除されます。`;
+    }
     case "CANCELLED":
       return `${CANCELLATION_TEXTS[view.cancellation ?? "voided"]}\nこのスレッドはまもなく削除されます。`;
   }
@@ -103,13 +117,71 @@ function formatRoomId(roomId: string): string {
   return roomId.replace(/\d{4}(?=\d)/g, "$& ");
 }
 
+function hasResults({ state }: SessionView): boolean {
+  return state === "SUBMITTING" || state === "DISPUTED" || state === "COMPLETED";
+}
+
 function formatParticipants(view: SessionView): string {
+  if (hasResults(view)) {
+    return view.participants
+      .toSorted((a, b) => displayOrder(a) - displayOrder(b))
+      .map((entry) => formatResult(view, entry))
+      .join("\n");
+  }
   return view.participants
     .map(
       (entry) =>
         `${participantIcon(view, entry)} ${mention(entry.discordUserId)}${hostNote(view, entry)}`,
     )
     .join("\n");
+}
+
+/** Finishers by rank, then those without a result, then DNFs. */
+function displayOrder({ declaredRank, isDnf }: SessionViewParticipant): number {
+  return isDnf ? Number.MAX_SAFE_INTEGER : (declaredRank ?? Number.MAX_SAFE_INTEGER - 1);
+}
+
+function formatResult(view: SessionView, entry: SessionViewParticipant): string {
+  const { declaredRank, isDnf, dnfVotes, approved, mmr } = entry;
+  const result = isDnf ? "DNF" : declaredRank === null ? "未入力" : `${declaredRank}位`;
+  const line = `**${result}** ${mention(entry.discordUserId)}`;
+  if (mmr !== null) {
+    const change = mmr.after - mmr.before;
+    return `${line} ${mmr.before} → ${mmr.after}（${change < 0 ? "" : "+"}${change}）`;
+  }
+  const notes = [
+    entry.discordUserId === view.hostDiscordId ? " 👑" : "",
+    approved ? " ✅" : "",
+    dnfVotes.count > 0 && !isDnf ? `（DNF票 ${dnfVotes.count} / ${dnfVotes.needed}）` : "",
+  ];
+  return line + notes.join("");
+}
+
+function formatProgress({ submission }: SessionView): string {
+  const { proofCount, duplicateRanks, missingRanks, isApprovable, approval } = submission;
+  const undeclaredCount = submission.undeclaredPlayerIds.length;
+  const lines: string[] = [];
+  if (undeclaredCount > 0) {
+    lines.push(`⚠️ 順位が未入力: ${undeclaredCount}人`);
+  }
+  if (duplicateRanks.length > 0) {
+    lines.push(`⚠️ 順位が重複: ${formatRanks(duplicateRanks)}`);
+  }
+  // While ranks are still coming in, a gap is nothing to act on.
+  if (undeclaredCount === 0 && missingRanks.length > 0) {
+    lines.push(`⚠️ 該当者がいない順位: ${formatRanks(missingRanks)}`);
+  }
+  lines.push(proofCount === 0 ? "⚠️ Result Proofが未提出" : `Result Proof: ${proofCount}枚`);
+  lines.push(
+    isApprovable
+      ? `承認: ${approval.count} / ${approval.needed}（DNFのPlayerは承認できません）`
+      : "承認: 上の⚠️がなくなると受け付けます",
+  );
+  return lines.join("\n");
+}
+
+function formatRanks(ranks: number[]): string {
+  return ranks.map((rank) => `${rank}位`).join("、");
 }
 
 function participantIcon({ state }: SessionView, entry: SessionViewParticipant): string {
@@ -165,9 +237,46 @@ function controls(view: SessionView): Row[] {
           button("room_modal", "ルームIDを修正", ButtonStyle.Secondary),
         ),
       ];
+    case "SUBMITTING":
+      return [
+        row(rankMenu(view)),
+        row(dnfMenu(view)),
+        row(
+          button(
+            "approve",
+            `結果を承認${tally(view.submission.approval)}`,
+            ButtonStyle.Success,
+          ).setDisabled(!view.submission.isApprovable),
+        ),
+      ];
     default:
       return [];
   }
+}
+
+function rankMenu({ sessionId, participants }: SessionView): StringSelectMenuBuilder {
+  return new StringSelectMenuBuilder()
+    .setCustomId(sessionCustomId("rank", sessionId))
+    .setPlaceholder("自分の順位を選ぶ")
+    .addOptions(
+      participants.map((_, index) => ({ label: `${index + 1}位`, value: String(index + 1) })),
+    );
+}
+
+/** Never empty: with only DNFs left, the Session would no longer be in SUBMITTING. */
+function dnfMenu({ sessionId, participants }: SessionView): StringSelectMenuBuilder {
+  return new StringSelectMenuBuilder()
+    .setCustomId(sessionCustomId("dnf_proxy", sessionId))
+    .setPlaceholder("DNFにするPlayerを選ぶ")
+    .addOptions(
+      participants
+        .filter((entry) => !entry.isDnf)
+        .map(({ playerId, ign }) => ({
+          label: ign,
+          description: formatPlayerId(playerId),
+          value: String(playerId),
+        })),
+    );
 }
 
 function courseMenu({ sessionId, courses }: SessionView): StringSelectMenuBuilder {

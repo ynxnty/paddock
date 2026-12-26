@@ -28,7 +28,7 @@ const ROOM_ID_INPUT_MAX_LENGTH = 32;
 
 const NOT_HOST = "この操作はHostのみ実行できます。";
 
-type SessionAction<T> = (sessionId: number, discordUserId: string) => T;
+export type SessionAction<T> = (sessionId: number, discordUserId: string) => T;
 
 export function createCourseVoteHandler(
   vote: (sessionId: number, discordUserId: string, courseId: string) => CourseVoteResult,
@@ -131,7 +131,7 @@ export function createRoomIdModalHandler(
   };
 }
 
-function buttonHandler<T>(
+export function buttonHandler<T>(
   perform: SessionAction<T>,
   describe: (result: T) => string,
 ): ComponentHandler<ButtonInteraction> {
@@ -186,12 +186,12 @@ function majorityVoteMessage(
   }
 }
 
-function denialMessage(outcome: ParticipationDenial["outcome"]): string {
+export function denialMessage(outcome: ParticipationDenial["outcome"]): string {
   return outcome === "not_participant"
     ? "このSessionの参加者ではありません。"
     : "この操作の受付は終了しました。";
 }
 
-function readSessionId(customId: ParsedCustomId): number {
+export function readSessionId(customId: ParsedCustomId): number {
   return Number(customId.id);
 }

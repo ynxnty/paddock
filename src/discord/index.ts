@@ -38,6 +38,12 @@ export {
   createRoomIdModalHandler,
 } from "./sessionProgress.js";
 export {
+  createApproveHandler,
+  createDnfHandler,
+  createRankHandler,
+  createSessionProofHandler,
+} from "./submission.js";
+export {
   createAdminTaRevokeHandler,
   createCourseAutocompleteHandler,
   createTaApproveHandler,

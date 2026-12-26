@@ -104,6 +104,25 @@ export const sessionParticipants = sqliteTable(
   (table) => [primaryKey({ columns: [table.sessionId, table.playerId] })],
 );
 
+/** One row per Player who wants another participant marked as DNF. */
+export const sessionDnfVotes = sqliteTable(
+  "session_dnf_votes",
+  {
+    sessionId: integer("session_id")
+      .notNull()
+      .references(() => sessions.id),
+    targetPlayerId: integer("target_player_id")
+      .notNull()
+      .references(() => players.id),
+    voterPlayerId: integer("voter_player_id")
+      .notNull()
+      .references(() => players.id),
+  },
+  (table) => [
+    primaryKey({ columns: [table.sessionId, table.targetPlayerId, table.voterPlayerId] }),
+  ],
+);
+
 export const sessionProofs = sqliteTable("session_proofs", {
   id: integer("id").primaryKey({ autoIncrement: true }),
   sessionId: integer("session_id")

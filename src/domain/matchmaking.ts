@@ -7,6 +7,7 @@ export const HOST_VOTE_MS = 2 * MINUTE_MS;
 export const QUEUE_COOLDOWN_MS = MINUTE_MS;
 /** How long the thread of a cancelled Session stays readable. */
 export const CANCELLED_THREAD_GRACE_MS = 5 * MINUTE_MS;
+export const COMPLETED_THREAD_GRACE_MS = 20 * MINUTE_MS;
 
 export interface QueueStanding {
   penalty: Pick<PenaltyState, "level" | "restrictedUntil">;
