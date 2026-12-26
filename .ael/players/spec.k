@@ -57,6 +57,12 @@ ael.Operation(ref.component("discord"), "render_player_status") {
     preserves = [ref.invariant("inv_player_02")]
 }
 
+ael.Operation(ref.component("app"), "read_session_history") {
+    title = "Read Player session history"
+    statement = "Reads one page of a Player's five latest completed Sessions with final standings, clamping the page index."
+    satisfies = [ref.requirement("req_player_04")]
+}
+
 ael.Operation(ref.component("discord"), "render_session_history") {
     title = "Render Player session history"
     statement = "Displays up to five completed Sessions with stateless pagination buttons and MMR deltas."
@@ -86,6 +92,30 @@ impl.Bind(ref.component("discord").operation("render_player_status")) {
         impl.symbol("player_commands::shows_exactly_the_seven_public_fields_and_no_disciplinary_state"),
         impl.symbol("player_commands::shows_another_player_even_after_they_left_the_server"),
         impl.symbol("player_commands::tells_only_the_caller_when_the_target_is_not_registered"),
+    ]
+}
+
+impl.Bind(ref.component("app").operation("read_session_history")) {
+    code = [
+        impl.symbol("findSessionHistory", "src/app/sessionHistory.ts"),
+        impl.symbol("turnHistoryPage", "src/app/sessionHistory.ts"),
+    ]
+    verified_by = [
+        impl.symbol("session_history::lists_the_five_latest_completed_sessions_newest_first"),
+        impl.symbol("session_history::leaves_out_sessions_that_are_not_completed_or_belong_to_others"),
+        impl.symbol("session_history::shows_the_final_standings_with_dnfs_last_and_the_mmr_of_that_session"),
+        impl.symbol("session_history::clamps_pages_outside_the_history"),
+        impl.symbol("session_history::tells_unregistered_users_from_players_without_sessions"),
+    ]
+}
+
+impl.Bind(ref.component("discord").operation("render_session_history")) {
+    code = [impl.symbol("renderHistoryPage", "src/discord/sessionHistory.ts")]
+    verified_by = [
+        impl.symbol("session_history_command::shows_the_session_with_its_course_date_and_final_standings"),
+        impl.symbol("session_history_command::turns_pages_from_the_custom_id_alone_and_stops_at_both_ends"),
+        impl.symbol("session_history_command::fits_the_largest_session_with_the_longest_igns_into_one_embed"),
+        impl.symbol("session_history_command::tells_only_the_caller_when_there_is_nothing_to_show"),
     ]
 }
 

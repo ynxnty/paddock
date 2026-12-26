@@ -13,6 +13,7 @@ import {
   declineHost,
   ErrorReporter,
   fileDispute,
+  findSessionHistory,
   finishRace,
   GracefulShutdown,
   getPlayerStatus,
@@ -35,6 +36,7 @@ import {
   submitProof,
   submitRoomId,
   submitTimeAttack,
+  turnHistoryPage,
   updatePlayerIgn,
   volunteerAsHost,
   voteForCancellation,
@@ -57,6 +59,7 @@ import {
   createDisputeModalHandler,
   createDnfHandler,
   createFinishRaceHandler,
+  createHistoryPageHandler,
   createHostChangeHandler,
   createHostDeclineHandler,
   createHostVolunteerHandler,
@@ -67,6 +70,7 @@ import {
   createRegisterHandler,
   createRoomIdButtonHandler,
   createRoomIdModalHandler,
+  createSessionHistoryHandler,
   createSessionProofHandler,
   createSessionReadyHandler,
   createSessionResolveHandler,
@@ -300,6 +304,15 @@ export async function bootstrap(): Promise<void> {
       createSessionResolveHandler((resolution) =>
         withEffects(resolveDispute(dbHandle, resolution)),
       ),
+    )
+    .command(
+      "session history",
+      createSessionHistoryHandler((userId) => findSessionHistory(dbHandle, userId)),
+    )
+    .button(
+      "history:page",
+      "everyone",
+      createHistoryPageHandler((playerId, index) => turnHistoryPage(dbHandle, playerId, index)),
     )
     .command(
       "session proof",
