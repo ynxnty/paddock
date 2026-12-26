@@ -46,6 +46,7 @@ export {
 } from "./repositories/playerSeasonRatings.js";
 export {
   findPlayer,
+  findPlayerById,
   findPublicPlayerProfile,
   findQueueCooldown,
   insertPlayer,
@@ -79,11 +80,13 @@ export {
   toggleDnfVote,
 } from "./repositories/sessionSubmissions.js";
 export {
+  type CompletedSession,
   clearHostChangeVotes,
   findActiveSessionId,
   findSession,
   findSessionIdByThread,
   insertSession,
+  listCompletedSessions,
   listExpiredSessions,
   listParticipants,
   listThreadsToDelete,

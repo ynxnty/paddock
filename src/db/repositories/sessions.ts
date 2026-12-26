@@ -1,7 +1,7 @@
-import { and, asc, eq, inArray, isNotNull, isNull, lte, notInArray } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, isNull, lte, notInArray } from "drizzle-orm";
 import type { SessionState, SubmissionEntry, TerminalSessionState } from "../../domain/index.js";
 import type { PaddockDatabase } from "../connection.js";
-import { players, sessionParticipants, sessions } from "../schema.js";
+import { courses, players, sessionParticipants, sessions } from "../schema.js";
 
 // This layer may import only types from domain; the Record makes the compiler demand every state.
 const TERMINAL_STATES = Object.keys({
@@ -42,6 +42,12 @@ export interface SessionParticipant extends SubmissionEntry {
   finalRank: number | null;
   mmrBefore: number | null;
   mmrAfter: number | null;
+}
+
+export interface CompletedSession {
+  id: number;
+  course: { id: string; name: string; laps: number };
+  completedAt: number;
 }
 
 export type ParticipantChoice = Partial<
@@ -134,6 +140,36 @@ export function listThreadsToDelete(
     )
     .all()
     .flatMap(({ sessionId, threadId }) => (threadId === null ? [] : [{ sessionId, threadId }]));
+}
+
+/** The completed Sessions that this Player took part in, latest first. */
+export function listCompletedSessions(
+  db: PaddockDatabase,
+  playerId: number,
+  limit: number,
+): CompletedSession[] {
+  return db
+    .select({
+      id: sessions.id,
+      course: { id: courses.id, name: courses.name, laps: courses.laps },
+      completedAt: sessions.completedAt,
+    })
+    .from(sessions)
+    .innerJoin(sessionParticipants, eq(sessionParticipants.sessionId, sessions.id))
+    .innerJoin(courses, eq(courses.id, sessions.selectedCourseId))
+    .where(
+      and(
+        eq(sessionParticipants.playerId, playerId),
+        eq(sessions.state, "COMPLETED" satisfies SessionState),
+        isNotNull(sessions.completedAt),
+      ),
+    )
+    .orderBy(desc(sessions.completedAt), desc(sessions.id))
+    .limit(limit)
+    .all()
+    .flatMap(({ completedAt, ...session }) =>
+      completedAt === null ? [] : [{ ...session, completedAt }],
+    );
 }
 
 export function saveSessionState(

@@ -6,7 +6,7 @@ import {
   type MessageActionRowComponentBuilder,
   StringSelectMenuBuilder,
 } from "discord.js";
-import type { PanelCourse, SessionView, SessionViewParticipant } from "../app/index.js";
+import type { MmrChange, PanelCourse, SessionView, SessionViewParticipant } from "../app/index.js";
 import {
   type CancellationReason,
   formatPlayerId,
@@ -108,7 +108,7 @@ function courseField(view: SessionView): { name: string; value: string } {
   return { name: "投票対象のコース", value: lines.join("\n") };
 }
 
-function formatCourse({ name, laps }: PanelCourse): string {
+export function formatCourse({ name, laps }: PanelCourse): string {
   return `${name}（${laps}周）`;
 }
 
@@ -146,8 +146,7 @@ function formatResult(view: SessionView, entry: SessionViewParticipant): string 
   const result = isDnf ? "DNF" : declaredRank === null ? "未入力" : `${declaredRank}位`;
   const line = `**${result}** ${mention(entry.discordUserId)}`;
   if (mmr !== null) {
-    const change = mmr.after - mmr.before;
-    return `${line} ${mmr.before} → ${mmr.after}（${change < 0 ? "" : "+"}${change}）`;
+    return `${line} ${formatMmrChange(mmr)}`;
   }
   const notes = [
     entry.discordUserId === view.hostDiscordId ? " 👑" : "",
@@ -155,6 +154,11 @@ function formatResult(view: SessionView, entry: SessionViewParticipant): string 
     dnfVotes.count > 0 && !isDnf ? `（DNF票 ${dnfVotes.count} / ${dnfVotes.needed}）` : "",
   ];
   return line + notes.join("");
+}
+
+export function formatMmrChange({ before, after }: MmrChange): string {
+  const change = after - before;
+  return `${before} → ${after}（${change < 0 ? "" : "+"}${change}）`;
 }
 
 function formatProgress({ submission }: SessionView): string {
@@ -300,7 +304,7 @@ export function sessionCustomId(action: string, sessionId: number): string {
   return encodeCustomId({ domain: "session", action, id: String(sessionId) });
 }
 
-function mention(discordUserId: string): string {
+export function mention(discordUserId: string): string {
   return `<@${discordUserId}>`;
 }
 
