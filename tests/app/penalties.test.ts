@@ -157,6 +157,15 @@ describe("player_penalties", () => {
     expect(discord.notifications[0]).toContain("暴言");
   });
 
+  it("words_a_reduction_to_level_one_as_a_change_and_not_as_a_warning", async () => {
+    override("P0001", 3);
+    override("P0001", 1);
+
+    await deliver();
+    expect(discord.notifications[1]).toContain("1 になりました");
+    expect(discord.notifications[1]).not.toContain("警告");
+  });
+
   it("changes_nothing_when_the_target_does_not_exist", async () => {
     expect(override("P0099", 3)).toEqual({ outcome: "player_not_found" });
     expect(override("Alice", 3)).toEqual({ outcome: "player_not_found" });

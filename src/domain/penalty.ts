@@ -5,7 +5,8 @@ const DAY_MS = 24 * HOUR_MS;
 
 export const PENALTY_DECAY_INTERVAL_MS = 30 * DAY_MS;
 
-const BAN_LEVEL = 5;
+/** The level whose Queue Restriction is indefinite and which never decays. */
+export const BAN_LEVEL = 5;
 
 /** Levels 0 and 1 carry no Queue Restriction, and level 5 has no end. */
 const RESTRICTION_MS: Partial<Record<PenaltyLevel, number>> = {
@@ -46,10 +47,7 @@ export function isQueueRestricted(
 /** One more violation: raises the level and stacks its Queue Restriction on any running one. */
 export function addPenalty(state: PenaltyState, now: number): PenaltyState {
   const level = toPenaltyLevel(Math.min(state.level + 1, BAN_LEVEL));
-  const restrictedUntil =
-    level === 1
-      ? state.restrictedUntil
-      : restrictionEnd(level, Math.max(now, state.restrictedUntil ?? now));
+  const restrictedUntil = restrictionEnd(level, Math.max(now, state.restrictedUntil ?? now));
   return { level, restrictedUntil, lastEventAt: now };
 }
 

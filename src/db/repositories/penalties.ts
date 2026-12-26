@@ -1,5 +1,5 @@
 import { and, between, eq, lte } from "drizzle-orm";
-import { type PenaltyEventSource, type PenaltyState, toPenaltyLevel } from "../../domain/index.js";
+import type { PenaltyEventSource, PenaltyLevel, PenaltyState } from "../../domain/index.js";
 import type { PaddockDatabase } from "../connection.js";
 import { penaltyEvents, players } from "../schema.js";
 
@@ -60,7 +60,8 @@ function toPlayerPenalty(row: typeof players.$inferSelect): PlayerPenalty {
     playerId: row.id,
     discordUserId: row.discordUserId,
     state: {
-      level: toPenaltyLevel(row.penaltyLevel),
+      // savePenaltyChange is the only writer of this column.
+      level: row.penaltyLevel as PenaltyLevel,
       restrictedUntil: row.restrictedUntil,
       lastEventAt: row.lastPenaltyEventAt,
     },

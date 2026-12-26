@@ -8,7 +8,7 @@
         },
         "tests::domain::penalty.test::penalty_rules::stacks_a_new_restriction_on_the_one_still_running": {
           "file": "tests/domain/penalty.test.ts",
-          "body_hash": "09a83c0ca6f8741506626dfa350cf26ebd40b4d5c6e999d4420b377436131763"
+          "body_hash": "15b7692e793fffcbbd814155dea56e82108673896a0cb307bff7903b9bf5901c"
         }
       }
     },
@@ -254,6 +254,10 @@
           "file": "tests/app/penalties.test.ts",
           "body_hash": "a10249789268b81b54a74312cc126e1497b86735dcd12ed818c180a34a54bd87"
         },
+        "tests::app::penalties.test::player_penalties::words_a_reduction_to_level_one_as_a_change_and_not_as_a_warning": {
+          "file": "tests/app/penalties.test.ts",
+          "body_hash": "934945b33f5f649442edd54b050782a0d88bac0c8db1c754e0834e6ea7c4534c"
+        },
         "tests::discord::adminPenalty.test::admin_penalty_command::explains_the_player_id_format_when_the_target_is_not_found": {
           "file": "tests/discord/adminPenalty.test.ts",
           "body_hash": "ded456380cb323f9b3e19a30defd00c884b8df8ccae92559598eb33cf31abbed"
@@ -261,6 +265,10 @@
         "tests::discord::adminPenalty.test::admin_penalty_command::passes_the_input_on_and_shows_the_new_restriction_only_to_staff": {
           "file": "tests/discord/adminPenalty.test.ts",
           "body_hash": "9d3b736cbf7e8060a137a5df197ceaf38572a7acb76e7c74bf3094e23f6add70"
+        },
+        "tests::domain::penalty.test::penalty_rules::reads_player_ids_as_staff_type_them": {
+          "file": "tests/domain/penalty.test.ts",
+          "body_hash": "9407ffd8d25221d02e4609109d1f42638d6e9f22075c07ba9f922d37eef42b7a"
         }
       }
     },
@@ -494,9 +502,9 @@
         }
       },
       "verifier_symbols": {
-        "tests::domain::penalty.test::penalty_rules::accepts_only_levels_zero_to_five_and_well_formed_player_ids": {
+        "tests::domain::penalty.test::penalty_rules::accepts_only_levels_zero_to_five": {
           "file": "tests/domain/penalty.test.ts",
-          "body_hash": "73f9802c0c9dd487318c80f008d93c0878ef419f22a9137031a6dd7d6257e1e4"
+          "body_hash": "c80a4eee745a0bb887b6a5405082a3a6d265d9f1c7868d171eea59f23835351b"
         },
         "tests::domain::penalty.test::penalty_rules::raises_one_level_per_violation_with_the_restriction_of_the_new_level": {
           "file": "tests/domain/penalty.test.ts",

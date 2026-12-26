@@ -118,7 +118,7 @@ impl.Bind(ref.component("domain").operation("apply_penalty_and_decay")) {
         impl.symbol("penalty_rules::raises_one_level_per_violation_with_the_restriction_of_the_new_level"),
         impl.symbol("penalty_rules::restricts_until_the_expiry_and_not_at_levels_zero_and_one"),
         impl.symbol("penalty_rules::restarts_the_restriction_and_the_decay_interval_on_a_staff_override"),
-        impl.symbol("penalty_rules::accepts_only_levels_zero_to_five_and_well_formed_player_ids"),
+        impl.symbol("penalty_rules::accepts_only_levels_zero_to_five"),
     ]
 }
 
@@ -135,6 +135,8 @@ impl.Bind(ref.component("app").operation("set_penalty_level")) {
     code = [impl.symbol("setPenaltyLevel", "src/app/penalties.ts")]
     verified_by = [
         impl.symbol("player_penalties::lets_staff_set_any_level_and_records_who_did_it"),
+        impl.symbol("player_penalties::words_a_reduction_to_level_one_as_a_change_and_not_as_a_warning"),
+        impl.symbol("penalty_rules::reads_player_ids_as_staff_type_them"),
         impl.symbol("player_penalties::changes_nothing_when_the_target_does_not_exist"),
         impl.symbol("admin_penalty_command::passes_the_input_on_and_shows_the_new_restriction_only_to_staff"),
         impl.symbol("admin_penalty_command::explains_the_player_id_format_when_the_target_is_not_found"),

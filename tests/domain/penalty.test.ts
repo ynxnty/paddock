@@ -42,6 +42,7 @@ describe("penalty_rules", () => {
     expect(addPenalty(state(3, running), NOW).restrictedUntil).toBe(NOW + 173 * HOUR);
 
     const expired = NOW - 5 * HOUR;
+    expect(addPenalty(state(0, expired), NOW).restrictedUntil).toBeNull();
     expect(addPenalty(state(2, expired), NOW).restrictedUntil).toBe(NOW + 3 * DAY);
   });
 
@@ -93,11 +94,14 @@ describe("penalty_rules", () => {
     }
   });
 
-  it("accepts_only_levels_zero_to_five_and_well_formed_player_ids", () => {
+  it("accepts_only_levels_zero_to_five", () => {
     expect([0, 5].map(toPenaltyLevel)).toEqual([0, 5]);
     for (const invalid of [-1, 6, 1.5, Number.NaN]) {
       expect(() => toPenaltyLevel(invalid)).toThrow(RangeError);
     }
+  });
+
+  it("reads_player_ids_as_staff_type_them", () => {
     expect([" P0001 ", "p0012", "P12345"].map(parsePlayerId)).toEqual([1, 12, 12_345]);
     expect(["", "1", "P1", "P0001x", "<@200000000000000001>"].map(parsePlayerId)).toEqual(
       Array(5).fill(null),

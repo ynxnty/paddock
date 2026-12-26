@@ -3,6 +3,7 @@ export { IGN_MAX_LENGTH, normalizeIgn } from "./ign.js";
 export { PANEL_KEYS, type PanelKey } from "./panels.js";
 export {
   addPenalty,
+  BAN_LEVEL,
   decayPenalty,
   isQueueRestricted,
   overridePenalty,

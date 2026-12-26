@@ -10,6 +10,7 @@ import {
 } from "../db/index.js";
 import {
   addPenalty,
+  BAN_LEVEL,
   decayPenalty,
   formatPlayerId,
   overridePenalty,
@@ -56,7 +57,7 @@ export function recordViolation(
   const settled = applyDecay(db, player, now);
   const after = addPenalty(settled.state, now);
   savePenaltyChange(db, settled, after, { source, reason: null }, now);
-  notifyPlayer(db, player, after, VIOLATION_LABELS[source], now);
+  notifyPlayer(db, settled, after, VIOLATION_LABELS[source], now);
 }
 
 /** `/admin penalty`: replaces the Penalty Level whatever it was, and leaves an audit log entry. */
@@ -70,10 +71,11 @@ export function setPenaltyLevel(
     return { outcome: "player_not_found" };
   }
   return runImmediateTransaction(sqlite, () => {
-    const player = findPlayerPenalty(db, numericId);
-    if (player === undefined) {
+    const found = findPlayerPenalty(db, numericId);
+    if (found === undefined) {
       return { outcome: "player_not_found" };
     }
+    const player = applyDecay(db, found, now);
     const after = overridePenalty(level, now);
     savePenaltyChange(db, player, after, { source: "admin", reason }, now);
     notifyPlayer(db, player, after, reason, now);
@@ -101,7 +103,7 @@ export function describeRestriction({
   level,
   restrictedUntil,
 }: Pick<PenaltyState, "level" | "restrictedUntil">): string {
-  if (level === 5) {
+  if (level === BAN_LEVEL) {
     return "Queue Restriction: 無期限（BAN）";
   }
   return restrictedUntil === null
@@ -120,18 +122,18 @@ function applyDecay(db: PaddockDatabase, player: PlayerPenalty, now: number): Pl
 
 function notifyPlayer(
   db: PaddockDatabase,
-  { discordUserId }: PlayerPenalty,
+  { discordUserId, state: before }: PlayerPenalty,
   after: PenaltyState,
   reason: string | null,
   now: number,
 ): void {
   const lines = [
-    after.level === 1
+    after.level === 1 && before.level < 1
       ? "⚠️ 警告: Penalty Levelが 1 になりました。次の違反からMatch Queueへの参加が制限されます。"
       : `Penalty Levelが ${after.level} になりました。`,
     describeRestriction(after),
   ];
-  if (after.level === 5) {
+  if (after.level === BAN_LEVEL) {
     lines.push("Match Queueへの参加とTime Attack Recordの提出はできません。");
   }
   if (reason !== null) {
