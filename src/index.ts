@@ -11,6 +11,7 @@ import {
   declareRank,
   declineHost,
   ErrorReporter,
+  findSessionHistory,
   finishRace,
   GracefulShutdown,
   getPlayerStatus,
@@ -32,6 +33,7 @@ import {
   submitProof,
   submitRoomId,
   submitTimeAttack,
+  turnHistoryPage,
   updatePlayerIgn,
   volunteerAsHost,
   voteForCancellation,
@@ -52,6 +54,7 @@ import {
   createDiscordGateway,
   createDnfHandler,
   createFinishRaceHandler,
+  createHistoryPageHandler,
   createHostChangeHandler,
   createHostDeclineHandler,
   createHostVolunteerHandler,
@@ -62,6 +65,7 @@ import {
   createRegisterHandler,
   createRoomIdButtonHandler,
   createRoomIdModalHandler,
+  createSessionHistoryHandler,
   createSessionProofHandler,
   createSessionReadyHandler,
   createStatusHandler,
@@ -274,6 +278,15 @@ export async function bootstrap(): Promise<void> {
       createApproveHandler((sessionId, userId) =>
         withEffects(approveResults(dbHandle, sessionId, userId)),
       ),
+    )
+    .command(
+      "session history",
+      createSessionHistoryHandler((userId) => findSessionHistory(dbHandle, userId)),
+    )
+    .button(
+      "history:page",
+      "everyone",
+      createHistoryPageHandler((playerId, index) => turnHistoryPage(dbHandle, playerId, index)),
     )
     .command(
       "session proof",

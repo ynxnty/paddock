@@ -652,6 +652,40 @@
         }
       }
     },
+    "operation.app::read_session_history": {
+      "signatures": {
+        "src::app::sessionHistory::findSessionHistory": {
+          "file": "src/app/sessionHistory.ts",
+          "signature_hash": "ae2f0916d2296cc6f38067a26b396af1d9bb6ea18ce3f9fb322a1b4a70102405"
+        },
+        "src::app::sessionHistory::turnHistoryPage": {
+          "file": "src/app/sessionHistory.ts",
+          "signature_hash": "688363dd7452241b900031826b8455b78af51d03a085d98c72d7b61df8826ab7"
+        }
+      },
+      "verifier_symbols": {
+        "tests::app::sessionHistory.test::session_history::clamps_pages_outside_the_history": {
+          "file": "tests/app/sessionHistory.test.ts",
+          "body_hash": "9e1cadf199419b20093e907bac39bff0ee5aed588eaab9ce00d9e85eb59d0bf0"
+        },
+        "tests::app::sessionHistory.test::session_history::leaves_out_sessions_that_are_not_completed_or_belong_to_others": {
+          "file": "tests/app/sessionHistory.test.ts",
+          "body_hash": "0526b4dd4317e563cb464d325e6b4c93f37ba38bd5be17e92dba669c4d70c819"
+        },
+        "tests::app::sessionHistory.test::session_history::lists_the_five_latest_completed_sessions_newest_first": {
+          "file": "tests/app/sessionHistory.test.ts",
+          "body_hash": "dfd0868d0fadb554f6cad890a63ddec1c818c998736892fbce4ad8f16c693b5a"
+        },
+        "tests::app::sessionHistory.test::session_history::shows_the_final_standings_with_dnfs_last_and_the_mmr_of_that_session": {
+          "file": "tests/app/sessionHistory.test.ts",
+          "body_hash": "d15a53b850cf53a9e6f470f009f1994109fcbd2ad8c64fdb8a6e4f396c9bdb1c"
+        },
+        "tests::app::sessionHistory.test::session_history::tells_unregistered_users_from_players_without_sessions": {
+          "file": "tests/app/sessionHistory.test.ts",
+          "body_hash": "f077ccbb3b37b999e5471e5609d0f0da941988a25104ae700ab17a527e433b0b"
+        }
+      }
+    },
     "operation.app::record_violation": {
       "signatures": {
         "src::app::penalties::recordViolation": {
@@ -1321,6 +1355,32 @@
         "tests::discord::players.test::player_commands::tells_only_the_caller_when_the_target_is_not_registered": {
           "file": "tests/discord/players.test.ts",
           "body_hash": "186371d08f7890848d8036d10fb3ca8e515ef347f69286f316d7c35e37560caa"
+        }
+      }
+    },
+    "operation.discord::render_session_history": {
+      "signatures": {
+        "src::discord::sessionHistory::renderHistoryPage": {
+          "file": "src/discord/sessionHistory.ts",
+          "signature_hash": "e501d3d7a1def1eb375f1cdb3806cdcdc6444a6f7f0b6efb3795aa5164bdfd31"
+        }
+      },
+      "verifier_symbols": {
+        "tests::discord::sessionHistory.test::session_history_command::fits_the_largest_session_with_the_longest_igns_into_one_embed": {
+          "file": "tests/discord/sessionHistory.test.ts",
+          "body_hash": "7d6ec6f61f111eb9afa7bc444db95654b529b979891b4e72ad18ddc27e314863"
+        },
+        "tests::discord::sessionHistory.test::session_history_command::shows_the_session_with_its_course_date_and_final_standings": {
+          "file": "tests/discord/sessionHistory.test.ts",
+          "body_hash": "6cb1176767475087f5e2d2ca69254bd80041da5e686aaa297577c6ae8c012e58"
+        },
+        "tests::discord::sessionHistory.test::session_history_command::tells_only_the_caller_when_there_is_nothing_to_show": {
+          "file": "tests/discord/sessionHistory.test.ts",
+          "body_hash": "bde28190d16041403a0af35c34624a31e8e3289f74a58594de48dfd28e825d8e"
+        },
+        "tests::discord::sessionHistory.test::session_history_command::turns_pages_from_the_custom_id_alone_and_stops_at_both_ends": {
+          "file": "tests/discord/sessionHistory.test.ts",
+          "body_hash": "c799469df6f37bb77a3440f3fc48b86dc00c937364f644d716c909899069e8c0"
         }
       }
     },

@@ -25,6 +25,10 @@ export function findPlayer(db: PaddockDatabase, discordUserId: string): PlayerId
     .get();
 }
 
+export function findPlayerById(db: PaddockDatabase, id: number): PlayerIdentity | undefined {
+  return db.select(identityColumns).from(players).where(eq(players.id, id)).get();
+}
+
 export function insertPlayer(
   db: PaddockDatabase,
   player: { discordUserId: string; ign: string },
