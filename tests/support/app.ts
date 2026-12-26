@@ -32,6 +32,7 @@ export class FakeDiscord implements DiscordGateway {
   readonly roleSyncs: string[] = [];
   readonly failingChannels = new Set<string>();
   offline = false;
+  invitesFail = false;
   private nextMessageId = 1;
 
   private async call(): Promise<void> {
@@ -46,11 +47,19 @@ export class FakeDiscord implements DiscordGateway {
     this.deletedThreads.push(threadId);
   }
 
-  async openSessionThread(sessionId: number, memberDiscordIds: string[]): Promise<string> {
+  async openSessionThread(sessionId: number): Promise<string> {
     await this.call();
     const threadId = `thread-${sessionId}`;
-    this.threads.set(threadId, { sessionId, members: memberDiscordIds });
+    this.threads.set(threadId, { sessionId, members: [] });
     return threadId;
+  }
+
+  async inviteToThread(threadId: string, memberDiscordIds: string[]): Promise<void> {
+    await this.call();
+    if (this.invitesFail) {
+      throw new Error("Invites unavailable");
+    }
+    this.threads.get(threadId)?.members.push(...memberDiscordIds);
   }
 
   async publishSessionMessage(

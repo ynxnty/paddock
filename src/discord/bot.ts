@@ -54,7 +54,7 @@ export function createDiscordGateway(client: Client, env: EnvConfig): DiscordGat
   }
 
   return {
-    async openSessionThread(sessionId, memberDiscordIds) {
+    async openSessionThread(sessionId) {
       const channel = await client.channels.fetch(env.QUEUE_CHANNEL_ID);
       if (channel?.type !== ChannelType.GuildText) {
         throw new Error(`Channel ${env.QUEUE_CHANNEL_ID} is not a text channel`);
@@ -70,11 +70,19 @@ export function createDiscordGateway(client: Client, env: EnvConfig): DiscordGat
           invitable: false,
           autoArchiveDuration: ThreadAutoArchiveDuration.OneDay,
         }));
-      for (const memberId of memberDiscordIds) {
-        // Players who left the server cannot be invited, and must not keep the others waiting.
-        await ignoreApiError(UNINVITABLE_CODES, () => thread.members.add(memberId));
-      }
       return thread.id;
+    },
+    async inviteToThread(threadId, memberDiscordIds) {
+      await ignoreApiError(RESTJSONErrorCodes.UnknownChannel, async () => {
+        const thread = await client.channels.fetch(threadId);
+        if (!thread?.isThread()) {
+          throw new Error(`Channel ${threadId} is not a thread`);
+        }
+        for (const memberId of memberDiscordIds) {
+          // Players who left the server cannot be invited, and must not keep the others waiting.
+          await ignoreApiError(UNINVITABLE_CODES, () => thread.members.add(memberId));
+        }
+      });
     },
     async publishSessionMessage(threadId, existingMessageId, view) {
       const messageId = await ignoreApiError(RESTJSONErrorCodes.UnknownChannel, () =>

@@ -23,28 +23,47 @@ export async function syncSessionThread(
   now: number,
 ): Promise<void> {
   const session = requireSession(db, sessionId);
-  if (session.threadDeletedAt !== null) {
+  const messageKey = sessionMessageKey(sessionId);
+  const existingMessageId = findPersistentMessage(db, messageKey)?.messageId ?? null;
+  const isPointless = ({ state, threadDeletedAt }: SessionRecord) =>
+    threadDeletedAt !== null || (existingMessageId === null && isTerminalSessionState(state));
+  if (isPointless(session)) {
     return;
   }
+
   let { threadId } = session;
   if (threadId === null) {
-    if (isTerminalSessionState(session.state)) {
-      return;
-    }
-    const members = listParticipants(db, sessionId).map((entry) => entry.discordUserId);
-    threadId = await gateway.openSessionThread(sessionId, members);
+    threadId = await gateway.openSessionThread(sessionId);
+    // Saved before anything else can fail, so that the thread is always deleted in the end.
     saveSessionThread(db, sessionId, threadId);
   }
-
-  const key = `session:${sessionId}`;
-  const stored = findPersistentMessage(db, key);
-  const existingMessageId = stored?.channelId === threadId ? stored.messageId : null;
-  // Read again: the Session may have moved on while the thread was being opened.
-  const view = readView(db, requireSession(db, sessionId));
-  const messageId = await gateway.publishSessionMessage(threadId, existingMessageId, view);
-  if (messageId !== null) {
-    savePersistentMessage(db, { key, channelId: threadId, messageId }, now);
+  if (existingMessageId === null) {
+    const members = listParticipants(db, sessionId).map((entry) => entry.discordUserId);
+    await gateway.inviteToThread(threadId, members);
   }
+
+  // Read again: the Session may have moved on in the meantime.
+  const latest = requireSession(db, sessionId);
+  if (isPointless(latest)) {
+    return;
+  }
+  const messageId = await gateway.publishSessionMessage(
+    threadId,
+    existingMessageId,
+    readView(db, latest),
+  );
+  if (messageId !== null) {
+    savePersistentMessage(db, { key: messageKey, channelId: threadId, messageId }, now);
+  }
+}
+
+/** Whether the Players were ever shown the Session's message with its buttons. */
+export function hasSessionMessage(db: PaddockDatabase, sessionId: number): boolean {
+  return findPersistentMessage(db, sessionMessageKey(sessionId)) !== undefined;
+}
+
+function sessionMessageKey(sessionId: number): string {
+  return `session:${sessionId}`;
 }
 
 function readView(db: PaddockDatabase, session: SessionRecord): SessionView {

@@ -18,7 +18,7 @@ import {
   listQueue,
   listThreadsToDelete,
   markReady,
-  markThreadDeleted,
+  markThreadDeletionQueued,
   type PaddockDatabase,
   runImmediateTransaction,
   type SessionRecord,
@@ -36,6 +36,7 @@ import {
   resolveReadyCheck,
 } from "../domain/index.js";
 import { advanceMapRotation } from "./rotation.js";
+import { hasSessionMessage } from "./sessionThread.js";
 
 export type JoinQueueResult =
   | { outcome: "joined"; waitingCount: number }
@@ -165,7 +166,7 @@ export function advanceMatchmaking(
       refreshQueuePanel(db, now);
     }
     for (const { sessionId, threadId } of listThreadsToDelete(db, now)) {
-      markThreadDeleted(db, sessionId, now);
+      markThreadDeletionQueued(db, sessionId, now);
       enqueueEffect(db, { type: "delete_thread", threadId }, now);
     }
   });
@@ -176,18 +177,20 @@ function readyCheckStatus(db: PaddockDatabase, session: SessionRecord, now: numb
   return resolveReadyCheck({ allReady, expiresAt: session.expiresAt ?? now }, now);
 }
 
-/** Confirmed Players go back to the front of the Match Queue; the others get a Queue Cooldown. */
+/**
+ * Confirmed Players go back to the front of the Match Queue; the others get a Queue Cooldown. If
+ * Discord was unreachable and nobody could confirm, everyone goes back.
+ */
 function cancelReadyCheck(db: PaddockDatabase, session: SessionRecord, now: number): void {
   saveSessionState(db, session.id, "CANCELLED", now + CANCELLED_THREAD_GRACE_MS);
-  const participants = listParticipants(db, session.id);
-  const confirmed = participants
-    .filter((entry) => entry.readyAt !== null)
-    .sort((left, right) => (left.readyAt ?? 0) - (right.readyAt ?? 0));
-  for (const { playerId } of confirmed) {
-    insertQueueEntry(db, playerId, true, now);
-  }
+  const couldConfirm = hasSessionMessage(db, session.id);
+  const participants = listParticipants(db, session.id).sort(
+    (left, right) => (left.readyAt ?? 0) - (right.readyAt ?? 0),
+  );
   for (const { playerId, readyAt } of participants) {
-    if (readyAt === null) {
+    if (readyAt !== null || !couldConfirm) {
+      insertQueueEntry(db, playerId, true, now);
+    } else {
       saveQueueCooldown(db, playerId, now + QUEUE_COOLDOWN_MS);
     }
   }

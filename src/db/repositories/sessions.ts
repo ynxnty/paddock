@@ -1,7 +1,13 @@
 import { and, asc, eq, inArray, isNotNull, isNull, lte, notInArray } from "drizzle-orm";
-import { type SessionState, TERMINAL_SESSION_STATES } from "../../domain/index.js";
+import type { SessionState, TerminalSessionState } from "../../domain/index.js";
 import type { PaddockDatabase } from "../connection.js";
 import { players, sessionParticipants, sessions } from "../schema.js";
+
+// This layer may import only types from domain; the Record makes the compiler demand every state.
+const TERMINAL_STATES = Object.keys({
+  COMPLETED: true,
+  CANCELLED: true,
+} satisfies Record<TerminalSessionState, true>);
 
 export interface SessionRecord {
   id: number;
@@ -55,10 +61,7 @@ export function findActiveSessionId(db: PaddockDatabase, playerId: number): numb
     .from(sessions)
     .innerJoin(sessionParticipants, eq(sessionParticipants.sessionId, sessions.id))
     .where(
-      and(
-        eq(sessionParticipants.playerId, playerId),
-        notInArray(sessions.state, [...TERMINAL_SESSION_STATES]),
-      ),
+      and(eq(sessionParticipants.playerId, playerId), notInArray(sessions.state, TERMINAL_STATES)),
     )
     .get()?.id;
 }
@@ -88,7 +91,7 @@ export function listThreadsToDelete(
     .from(sessions)
     .where(
       and(
-        inArray(sessions.state, [...TERMINAL_SESSION_STATES]),
+        inArray(sessions.state, TERMINAL_STATES),
         lte(sessions.expiresAt, now),
         isNotNull(sessions.threadId),
         isNull(sessions.threadDeletedAt),
@@ -111,7 +114,7 @@ export function saveSessionThread(db: PaddockDatabase, id: number, threadId: str
   db.update(sessions).set({ threadId }).where(eq(sessions.id, id)).run();
 }
 
-export function markThreadDeleted(db: PaddockDatabase, id: number, now: number): void {
+export function markThreadDeletionQueued(db: PaddockDatabase, id: number, now: number): void {
   db.update(sessions).set({ threadDeletedAt: now }).where(eq(sessions.id, id)).run();
 }
 

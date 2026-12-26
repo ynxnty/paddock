@@ -1,5 +1,6 @@
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder } from "discord.js";
 import type { SessionView } from "../app/index.js";
+import { MINUTE_MS, QUEUE_COOLDOWN_MS } from "../domain/index.js";
 import { encodeCustomId } from "./customId.js";
 import { formatCourses } from "./panels.js";
 
@@ -40,7 +41,7 @@ function describe({ state, expiresAt, participants }: SessionView): string {
     case "CANCELLED":
       return participants.every((participant) => participant.ready)
         ? "このSessionは中止されました。"
-        : "時間内に全員の参加が確定しなかったため、中止しました。確定済みのPlayerはMatch Queueの先頭に戻りました。未確定のPlayerは1分間参加できません。このスレッドはまもなく削除されます。";
+        : `時間内に全員の参加が確定しなかったため、中止しました。確定済みのPlayerはMatch Queueの先頭に戻りました。未確定のPlayerは${QUEUE_COOLDOWN_MS / MINUTE_MS}分間参加できません。このスレッドはまもなく削除されます。`;
     default:
       return "全員の参加が確定しました。";
   }

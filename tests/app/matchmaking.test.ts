@@ -11,7 +11,7 @@ import {
   runRotationAction,
   setPenaltyLevel,
 } from "../../src/app/index.js";
-import type { DatabaseHandle } from "../../src/db/index.js";
+import { type DatabaseHandle, findPlayerPenalty } from "../../src/db/index.js";
 import type { PenaltyLevel } from "../../src/domain/index.js";
 import { FakeDiscord, openInitializedDatabase } from "../support/app.js";
 
@@ -94,6 +94,7 @@ describe("matchmaking", () => {
     expect(join("h")).toEqual({ outcome: "restricted", level: 5, restrictedUntil: null });
 
     joinAll("abc");
+    await outbox.processDue();
     expect(join("a")).toEqual({ outcome: "in_session", sessionId: 1 });
     ready(1, "ab");
     now += 3 * MINUTE;
@@ -184,10 +185,11 @@ describe("matchmaking", () => {
 
   it("does_not_raise_the_penalty_level_of_a_player_who_missed_the_ready_check", async () => {
     joinAll("abc");
+    await outbox.processDue();
     now += 3 * MINUTE;
     await tick();
-    // Notices are only sent for Penalty changes and removals from the queue.
-    expect(discord.notifications).toEqual([]);
+    expect(findPlayerPenalty(handle.db, 8)?.state.level).toBe(0); // a
+    expect(join("a").outcome).toBe("cooldown");
     now += MINUTE;
     expect(joinAll("abc")).toEqual(["joined", "joined", "matched"]);
   });
@@ -221,31 +223,49 @@ describe("matchmaking", () => {
     expect(await sessions()).toEqual([{ sessionId: 1, members: "abc", state: "READY_CHECK" }]);
   });
 
-  it("closes_a_thread_whose_session_ended_while_it_was_being_opened", async () => {
+  it("deletes_a_thread_whose_players_could_never_be_invited", async () => {
+    discord.invitesFail = true;
     joinAll("abc");
-    const open = discord.openSessionThread.bind(discord);
-    discord.openSessionThread = async (sessionId, members) => {
-      now += 3 * MINUTE;
-      advanceMatchmaking(handle, PLAYER_COUNT, now);
-      return open(sessionId, members);
-    };
-    expect(await sessions()).toEqual([{ sessionId: 1, members: "abc", state: "CANCELLED" }]);
+    await outbox.processDue();
+    expect(await sessions()).toEqual([{ sessionId: 1, members: "", state: undefined }]);
 
+    now += 3 * MINUTE;
+    await tick();
     now += 5 * MINUTE;
     await tick();
-    expect(discord.deletedThreads).toEqual(["thread-1"]);
+    expect(discord.deletedThreads).toContain("thread-1");
   });
 
-  it("opens_no_thread_for_a_session_that_ended_while_discord_was_down", async () => {
+  it("puts_everyone_back_without_a_cooldown_when_the_ready_check_never_reached_them", async () => {
     discord.offline = true;
     joinAll("abc");
     await outbox.processDue();
     now += 3 * MINUTE;
-    await tick();
+    advanceMatchmaking(handle, PLAYER_COUNT, now);
     discord.offline = false;
-    now += 60 * MINUTE;
-    await tick();
-    expect(discord.threads.size).toBe(0);
+    outbox.recover();
+
+    expect(await sessions()).toEqual([{ sessionId: 2, members: "abc", state: "READY_CHECK" }]);
+  });
+
+  it("opens_the_thread_of_one_session_while_another_one_hangs", async () => {
+    const open = discord.openSessionThread.bind(discord);
+    let release = () => {};
+    const hang = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    discord.openSessionThread = async (sessionId) => {
+      if (sessionId === 1) {
+        await hang;
+      }
+      return open(sessionId);
+    };
+    joinAll("abcdef");
+    const delivery = outbox.processDue();
+    await expect.poll(() => discord.threads.get("thread-2")?.view?.state).toBe("READY_CHECK");
+    release();
+    await delivery;
+    expect(discord.threads.size).toBe(2);
   });
 
   it("removes_a_player_restricted_while_waiting_instead_of_matching_them", async () => {

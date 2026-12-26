@@ -61,7 +61,7 @@ export {
   listParticipants,
   listThreadsToDelete,
   markReady,
-  markThreadDeleted,
+  markThreadDeletionQueued,
   type SessionParticipant,
   type SessionRecord,
   saveSessionState,

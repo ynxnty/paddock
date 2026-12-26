@@ -241,6 +241,7 @@ impl.Bind(ref.component("app").operation("enqueue_and_pop_session")) {
         impl.symbol("matchmaking::removes_a_player_restricted_while_waiting_instead_of_matching_them"),
         impl.symbol("matchmaking::uses_the_new_week_from_midnight_even_before_the_next_polling_tick"),
         impl.symbol("match_queue_buttons::explains_every_join_result_only_to_the_caller"),
+        impl.symbol("match_queue_buttons::answers_a_leave_request"),
     ]
 }
 
@@ -260,6 +261,8 @@ impl.Bind(ref.component("app").operation("advance_ready_check")) {
         impl.symbol("matchmaking::returns_confirmed_players_to_the_front_after_a_timeout_and_matches_them_at_once"),
         impl.symbol("matchmaking::does_not_raise_the_penalty_level_of_a_player_who_missed_the_ready_check"),
         impl.symbol("matchmaking::deletes_the_thread_of_a_cancelled_session_five_minutes_later"),
+        impl.symbol("matchmaking::puts_everyone_back_without_a_cooldown_when_the_ready_check_never_reached_them"),
+        impl.symbol("match_queue_buttons::confirms_the_session_named_by_the_button"),
     ]
 }
 
@@ -267,9 +270,11 @@ impl.Bind(ref.component("app").operation("sync_session_thread")) {
     code = [impl.symbol("syncSessionThread", "src/app/sessionThread.ts")]
     verified_by = [
         impl.symbol("matchmaking::opens_the_thread_once_discord_recovers"),
-        impl.symbol("matchmaking::closes_a_thread_whose_session_ended_while_it_was_being_opened"),
-        impl.symbol("matchmaking::opens_no_thread_for_a_session_that_ended_while_discord_was_down"),
-        impl.symbol("session_thread::opens_one_private_thread_even_when_the_first_attempt_fails_halfway"),
+        impl.symbol("matchmaking::deletes_a_thread_whose_players_could_never_be_invited"),
+        impl.symbol("matchmaking::opens_the_thread_of_one_session_while_another_one_hangs"),
+        impl.symbol("session_thread::gives_up_on_a_deleted_thread_but_retries_other_errors"),
+        impl.symbol("session_thread::mentions_everyone_and_offers_the_ready_button_only_during_the_ready_check"),
+        impl.symbol("session_thread::reuses_the_thread_that_an_earlier_attempt_created"),
         impl.symbol("session_thread::invites_the_others_when_a_player_has_left_the_server"),
     ]
 }

@@ -1,6 +1,6 @@
 import { isQueueRestricted, type PenaltyState } from "./penalty.js";
 
-const MINUTE_MS = 60 * 1000;
+export const MINUTE_MS = 60 * 1000;
 
 export const READY_CHECK_MS = 3 * MINUTE_MS;
 export const HOST_VOTE_MS = 2 * MINUTE_MS;

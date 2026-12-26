@@ -25,8 +25,9 @@ export interface SessionView {
  * previous attempt succeeded. A target that no longer exists counts as success.
  */
 export interface DiscordGateway {
-  /** Opens the Session's private thread, or finds the one already open, and invites everyone. */
-  openSessionThread(sessionId: number, memberDiscordIds: string[]): Promise<string>;
+  /** Opens the Session's private thread, or finds the one already open. Returns its ID. */
+  openSessionThread(sessionId: number): Promise<string>;
+  inviteToThread(threadId: string, memberDiscordIds: string[]): Promise<void>;
   /** Like `publishPanel`, but resolves to null when the thread no longer exists. */
   publishSessionMessage(
     threadId: string,

@@ -5,6 +5,7 @@ import {
   type JoinQueueResult,
   type LeaveQueueResult,
 } from "../app/index.js";
+import { MINUTE_MS, READY_CHECK_MS } from "../domain/index.js";
 import { NOT_REGISTERED } from "./players.js";
 import { type ComponentHandler, respondEphemeral } from "./router.js";
 
@@ -42,7 +43,7 @@ function joinMessage(result: JoinQueueResult): string {
     case "joined":
       return `Match Queueに参加しました（待機中: ${result.waitingCount}人）。`;
     case "matched":
-      return `Session #${result.sessionId} が始まります。招待されたスレッドで3分以内に「参加確定」を押してください。`;
+      return `Session #${result.sessionId} が始まります。招待されたスレッドで${READY_CHECK_MS / MINUTE_MS}分以内に「参加確定」を押してください。`;
     case "already_queued":
       return "すでにMatch Queueに参加しています。";
     case "not_registered":

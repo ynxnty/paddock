@@ -20,7 +20,7 @@ const apiError = (code: number, status: number) =>
   new DiscordAPIError({ code, message: "" }, code, status, "PUT", "https://discord", {});
 
 describe("session_thread", () => {
-  let threads: Collection<string, { id: string; name: string; ownerId: string; members: unknown }>;
+  let threads: Collection<string, { id: string; name: string; ownerId: string }>;
   let created: unknown[];
   let invited: string[];
   let inviteError: (id: string) => Error | undefined;
@@ -41,7 +41,7 @@ describe("session_thread", () => {
         fetchActive: async () => ({ threads }),
         create: async (options: { name: string }) => {
           created.push(options);
-          const thread = { id: "new", name: options.name, ownerId: "bot", members };
+          const thread = { id: "new", name: options.name, ownerId: "bot" };
           threads.set(thread.id, thread);
           return thread;
         },
@@ -61,13 +61,10 @@ describe("session_thread", () => {
     inviteError = () => undefined;
   });
 
-  it("opens_one_private_thread_even_when_the_first_attempt_fails_halfway", async () => {
-    threads.set("other", { id: "other", name: "session-7", ownerId: "someone", members });
-    inviteError = (id) => (id === "2" ? apiError(0, 503) : undefined);
-    await expect(gateway().openSessionThread(7, ["1", "2"])).rejects.toThrow();
-
-    inviteError = () => undefined;
-    expect(await gateway().openSessionThread(7, ["1", "2"])).toBe("new");
+  it("reuses_the_thread_that_an_earlier_attempt_created", async () => {
+    threads.set("other", { id: "other", name: "session-7", ownerId: "someone" });
+    expect(await gateway().openSessionThread(7)).toBe("new");
+    expect(await gateway().openSessionThread(7)).toBe("new");
     expect(created).toEqual([
       expect.objectContaining({
         name: "session-7",
@@ -75,13 +72,16 @@ describe("session_thread", () => {
         invitable: false,
       }),
     ]);
-    expect(invited).toEqual(["1", "1", "2"]);
   });
 
   it("invites_the_others_when_a_player_has_left_the_server", async () => {
+    const thread = async () => ({ isThread: () => true, members });
     inviteError = (id) => (id === "1" ? apiError(10_007, 404) : undefined);
-    expect(await gateway().openSessionThread(7, ["1", "2"])).toBe("new");
+    await gateway(thread).inviteToThread("new", ["1", "2"]);
     expect(invited).toEqual(["2"]);
+
+    inviteError = () => apiError(0, 503);
+    await expect(gateway(thread).inviteToThread("new", ["1"])).rejects.toThrow();
   });
 
   it("gives_up_on_a_deleted_thread_but_retries_other_errors", async () => {

@@ -48,9 +48,9 @@ export class Outbox {
   }
 
   async processDue(): Promise<void> {
-    for (const id of listDueEffectIds(this.options.dbHandle.db, this.clock())) {
-      await this.run(id);
-    }
+    const due = listDueEffectIds(this.options.dbHandle.db, this.clock());
+    // Together, so that a slow call for one Session does not hold up the others.
+    await Promise.all(due.map((id) => this.run(id)));
   }
 
   /** Runs one recorded effect now. Resolves to false if it failed and was scheduled for retry. */
