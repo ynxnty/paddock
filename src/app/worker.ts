@@ -1,11 +1,14 @@
-import type { DatabaseHandle } from "../db/index.js";
-import type { DiscordGateway } from "./ports.js";
+export interface PollingTask {
+  name: string;
+  /** Must be idempotent: it runs on every tick and once more as recovery at startup. */
+  run: () => Promise<void> | void;
+}
 
 export interface PollingWorkerOptions {
   intervalMs: number;
-  dbHandle: DatabaseHandle;
-  gateway: DiscordGateway;
-  onTickError: (error: unknown) => void;
+  /** Run in order on every tick. */
+  tasks: readonly PollingTask[];
+  onTaskError: (taskName: string, error: unknown) => void;
 }
 
 export class PollingWorker {
@@ -20,10 +23,13 @@ export class PollingWorker {
     }
     this.running = true;
     try {
-      // Recovery and periodic handlers (session timeouts, weekly rotation, penalty decay, pending_effects)
-      // will be registered here as each subsystem is implemented.
-      void this.options.dbHandle;
-      void this.options.gateway;
+      for (const task of this.options.tasks) {
+        try {
+          await task.run();
+        } catch (error) {
+          this.options.onTaskError(task.name, error);
+        }
+      }
     } finally {
       this.running = false;
     }
@@ -33,11 +39,7 @@ export class PollingWorker {
     if (this.timer !== null) {
       return;
     }
-    this.timer = setInterval(() => {
-      void this.runOnce().catch((error: unknown) => {
-        this.options.onTickError(error);
-      });
-    }, this.options.intervalMs);
+    this.timer = setInterval(() => void this.runOnce(), this.options.intervalMs);
   }
 
   stop(): void {

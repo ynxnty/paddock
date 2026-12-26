@@ -1,0 +1,131 @@
+import {
+  completeEffect,
+  type DatabaseHandle,
+  findIncompleteEffect,
+  findRecordHolder,
+  listDueEffectIds,
+  makeIncompleteEffectsDue,
+  rescheduleEffect,
+} from "../db/index.js";
+import type { DiscordEffect } from "../domain/index.js";
+import type { PanelPublisher } from "./panels.js";
+import type { DiscordGateway } from "./ports.js";
+
+const BASE_RETRY_DELAY_MS = 15_000;
+const MAX_RETRY_DELAY_MS = 60 * 60 * 1000;
+const ATTENTION_EVERY_ATTEMPTS = 5;
+
+export interface EffectFailure {
+  effectId: number;
+  effect: DiscordEffect;
+  attempts: number;
+  /** True on every fifth failure: often enough that Staff should look at it. */
+  needsAttention: boolean;
+}
+
+export interface OutboxOptions {
+  dbHandle: DatabaseHandle;
+  gateway: DiscordGateway;
+  panels: PanelPublisher;
+  onEffectFailure: (failure: EffectFailure, error: unknown) => void;
+  clock?: () => number;
+}
+
+/** Executes the Discord side effects recorded in SQLite, outside any transaction. */
+export class Outbox {
+  private readonly inFlight = new Map<number, Promise<boolean>>();
+  private readonly lastByTarget = new Map<string, Promise<unknown>>();
+  private readonly clock: () => number;
+
+  constructor(private readonly options: OutboxOptions) {
+    this.clock = options.clock ?? Date.now;
+  }
+
+  /** Call once at startup: a restart retries everything incomplete without waiting out backoff. */
+  recover(): void {
+    makeIncompleteEffectsDue(this.options.dbHandle.db, this.clock());
+  }
+
+  async processDue(): Promise<void> {
+    for (const id of listDueEffectIds(this.options.dbHandle.db, this.clock())) {
+      await this.run(id);
+    }
+  }
+
+  /** Runs one recorded effect now. Resolves to false if it failed and was scheduled for retry. */
+  run(effectId: number): Promise<boolean> {
+    const running = this.inFlight.get(effectId);
+    if (running !== undefined) {
+      return running;
+    }
+    const attempt = this.attemptInOrder(effectId).finally(() => this.inFlight.delete(effectId));
+    this.inFlight.set(effectId, attempt);
+    return attempt;
+  }
+
+  /** Effects that sync the same target must not overlap, or the older one could finish last. */
+  private attemptInOrder(effectId: number): Promise<boolean> {
+    const effect = findIncompleteEffect(this.options.dbHandle.db, effectId)?.effect;
+    const target = effect && syncTarget(effect);
+    if (target === undefined) {
+      return this.attempt(effectId);
+    }
+    const previous = this.lastByTarget.get(target) ?? Promise.resolve();
+    const current = previous.catch(() => {}).then(() => this.attempt(effectId));
+    this.lastByTarget.set(target, current);
+    return current;
+  }
+
+  private async attempt(effectId: number): Promise<boolean> {
+    const { db } = this.options.dbHandle;
+    const pending = findIncompleteEffect(db, effectId);
+    if (pending === undefined) {
+      return true;
+    }
+    try {
+      await this.execute(pending.effect);
+    } catch (error) {
+      const attempts = pending.attempts + 1;
+      const delay = Math.min(BASE_RETRY_DELAY_MS * 2 ** (attempts - 1), MAX_RETRY_DELAY_MS);
+      rescheduleEffect(db, effectId, attempts, this.clock() + delay);
+      const needsAttention = attempts % ATTENTION_EVERY_ATTEMPTS === 0;
+      this.options.onEffectFailure(
+        { effectId, effect: pending.effect, attempts, needsAttention },
+        error,
+      );
+      return false;
+    }
+    completeEffect(db, effectId, this.clock());
+    return true;
+  }
+
+  private async execute(effect: DiscordEffect): Promise<void> {
+    const { gateway, panels } = this.options;
+    switch (effect.type) {
+      case "delete_thread":
+        return gateway.deleteThread(effect.threadId);
+      case "sync_record_holder_role": {
+        const holder = findRecordHolder(this.options.dbHandle.db, effect.courseId);
+        return gateway.syncRecordHolderRole(holder.roleId, holder.discordUserId);
+      }
+      case "update_embed":
+        return panels.publish(effect.panelKey);
+      case "notify_user":
+        return gateway.notifyUserOrFallback(effect.discordUserId, effect.content);
+      default:
+        // Written by another version of the bot: keep it pending instead of dropping it.
+        throw new Error(`Unsupported effect type: ${(effect as { type: string }).type}`);
+    }
+  }
+}
+
+function syncTarget(effect: DiscordEffect): string | undefined {
+  switch (effect.type) {
+    case "update_embed":
+      return `panel:${effect.panelKey}`;
+    case "sync_record_holder_role":
+      return `role:${effect.courseId}`;
+    default:
+      return undefined;
+  }
+}

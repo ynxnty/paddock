@@ -1,0 +1,111 @@
+import { type Client, DiscordAPIError } from "discord.js";
+import { beforeEach, describe, expect, it } from "vitest";
+import { parseEnv } from "../../src/config/index.js";
+import { createDiscordGateway } from "../../src/discord/index.js";
+import { VALID_ENV } from "../support/env.js";
+
+const apiError = (code: number, status: number) =>
+  new DiscordAPIError(
+    { code, message: `code ${code}` },
+    code,
+    status,
+    "GET",
+    "https://discord",
+    {},
+  );
+
+const VIEW = { key: "queue", waitingCount: 3, sessionPlayerCount: 12 } as const;
+
+describe("discord_gateway", () => {
+  let sent: string[];
+  let edited: string[];
+  let editMessage: (id: string) => Promise<unknown>;
+  let fetchChannel: (id: string) => Promise<unknown>;
+  let fetchMember: (id: string) => Promise<unknown>;
+
+  let roleMembers: () => { id: string }[];
+
+  const gateway = () => {
+    const client = {
+      channels: { fetch: (id: string) => fetchChannel(id) },
+      guilds: {
+        fetch: async () => ({
+          memberCount: 0,
+          members: { cache: { size: 0 }, fetch: (id: string) => fetchMember(id) },
+          roles: {
+            fetch: async () => ({
+              members: { values: () => roleMembers().values() },
+            }),
+          },
+        }),
+      },
+    };
+    return createDiscordGateway(client as unknown as Client, parseEnv(VALID_ENV));
+  };
+
+  beforeEach(() => {
+    roleMembers = () => [];
+    sent = [];
+    edited = [];
+    editMessage = async (id) => {
+      edited.push(id);
+      return { id };
+    };
+    fetchMember = () => Promise.reject(apiError(10_007, 404));
+    fetchChannel = async (channelId) => ({
+      isSendable: () => true,
+      isThread: () => false,
+      messages: { edit: (id: string) => editMessage(id) },
+      send: async () => {
+        sent.push(channelId);
+        return { id: "new-message" };
+      },
+    });
+  });
+
+  it("edits_an_existing_panel_message", async () => {
+    expect(await gateway().publishPanel("ch", "old", VIEW)).toBe("old");
+    expect({ sent, edited }).toEqual({ sent: [], edited: ["old"] });
+  });
+
+  it("reposts_a_panel_only_when_discord_says_the_message_is_gone", async () => {
+    editMessage = () => Promise.reject(apiError(10_008, 404));
+    expect(await gateway().publishPanel("ch", "old", VIEW)).toBe("new-message");
+    expect(sent).toEqual(["ch"]);
+
+    editMessage = () => Promise.reject(apiError(0, 503));
+    await expect(gateway().publishPanel("ch", "old", VIEW)).rejects.toThrow();
+    expect(sent).toEqual(["ch"]);
+  });
+
+  it("treats_an_already_deleted_thread_as_done_but_surfaces_other_errors", async () => {
+    fetchChannel = () => Promise.reject(apiError(10_003, 404));
+    await expect(gateway().deleteThread("t")).resolves.toBeUndefined();
+
+    fetchChannel = () => Promise.reject(apiError(0, 503));
+    await expect(gateway().deleteThread("t")).rejects.toThrow();
+  });
+
+  it("moves_the_record_holder_role_from_every_other_member_to_the_holder", async () => {
+    const roleOwners = new Set(["old", "older"]);
+    fetchMember = async (id) => ({ id, roles: { add: async () => void roleOwners.add(id) } });
+    roleMembers = () =>
+      [...roleOwners].map((id) => ({
+        id,
+        roles: { remove: async () => void roleOwners.delete(id) },
+      }));
+
+    await gateway().syncRecordHolderRole("r", "new");
+    expect([...roleOwners]).toEqual(["new"]);
+
+    await gateway().syncRecordHolderRole("r", null);
+    expect([...roleOwners]).toEqual([]);
+  });
+
+  it("skips_a_departed_record_holder_but_surfaces_other_errors", async () => {
+    await expect(gateway().syncRecordHolderRole("r", "gone")).resolves.toBeUndefined();
+
+    fetchMember = () => Promise.reject(apiError(0, 503));
+    await expect(gateway().syncRecordHolderRole("r", "gone")).rejects.toThrow();
+  });
+});

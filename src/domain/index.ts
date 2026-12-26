@@ -1,3 +1,5 @@
+export type { DiscordEffect } from "./effects.js";
+export { PANEL_KEYS, type PanelKey } from "./panels.js";
 export {
   calculateMmrFromMu,
   DEFAULT_MU,
