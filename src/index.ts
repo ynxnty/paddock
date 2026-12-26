@@ -1,31 +1,89 @@
 import pino from "pino";
-import { PollingWorker } from "./app/index.js";
+import {
+  ErrorReporter,
+  initializeDatabase,
+  Outbox,
+  PanelPublisher,
+  PollingWorker,
+  setupPanels,
+} from "./app/index.js";
 import { loadMapConfig, parseEnv } from "./config/index.js";
 import { openDatabase } from "./db/index.js";
-import { createDiscordClient, createDiscordGateway } from "./discord/index.js";
+import {
+  createAdminSetupHandler,
+  createDiscordClient,
+  createDiscordGateway,
+  InteractionRouter,
+  registerCommands,
+} from "./discord/index.js";
+
+const FATAL_REPORT_TIMEOUT_MS = 5_000;
 
 export async function bootstrap(): Promise<void> {
   const env = parseEnv(process.env);
   const logger = pino({ level: env.LOG_LEVEL });
   const mapConfig = loadMapConfig(env.MAP_CONFIG_PATH);
 
-  logger.info({ courseCount: mapConfig.courses.length }, "Loaded map configuration");
-
   const dbHandle = openDatabase(env.DATABASE_PATH);
+  initializeDatabase(dbHandle, mapConfig);
+  logger.info({ courseCount: mapConfig.courses.length }, "Database initialized");
+
   const client = createDiscordClient();
   const gateway = createDiscordGateway(client, env);
+  const errors = new ErrorReporter({
+    log: (error, message) => logger.error({ err: error }, message),
+    notify: (content) => gateway.notifyAdminLog(content),
+  });
+
+  process.on("unhandledRejection", (reason) => void errors.report("Unhandled rejection", reason));
+  process.on("uncaughtException", (error) => {
+    // Process state is unreliable from here on, so exit and let the supervisor restart the bot.
+    setTimeout(() => process.exit(1), FATAL_REPORT_TIMEOUT_MS);
+    void errors.report("Uncaught exception", error).finally(() => process.exit(1));
+  });
+  client.on("error", (error) => void errors.report("Discord client", error));
+
+  const panels = new PanelPublisher({
+    dbHandle,
+    gateway,
+    channelIds: {
+      queue: env.QUEUE_CHANNEL_ID,
+      rotation: env.ROTATION_CHANNEL_ID,
+      ta_ranking: env.TA_RANKING_CHANNEL_ID,
+    },
+    sessionPlayerCount: env.SESSION_PLAYER_COUNT,
+  });
+  const outbox = new Outbox({
+    dbHandle,
+    gateway,
+    panels,
+    onEffectStuck: (effect, error) =>
+      void errors.report(`Discord side effect keeps failing: ${effect.type}`, error),
+  });
 
   const worker = new PollingWorker({
     intervalMs: env.POLL_INTERVAL_SECONDS * 1000,
-    dbHandle,
-    gateway,
-    onTickError: (error) => {
-      logger.error({ err: error }, "Polling worker tick failed");
-    },
+    // Tasks that change state go before the outbox, so their side effects run in the same tick.
+    tasks: [{ name: "outbox", run: () => outbox.processDue() }],
+    onTaskError: (name, error) => void errors.report(`Polling worker: ${name}`, error),
   });
+
+  const router = new InteractionRouter({
+    staffRoleId: env.STAFF_ROLE_ID,
+    onError: (context, error) => errors.report(`Interaction ${context}`, error),
+  }).command(
+    "admin setup",
+    createAdminSetupHandler(() => setupPanels({ dbHandle, outbox })),
+  );
+  client.on("interactionCreate", (interaction) => void router.handle(interaction));
 
   client.once("clientReady", async (readyClient) => {
     logger.info({ user: readyClient.user.tag }, "Paddock Discord bot ready");
+    try {
+      await registerCommands(readyClient.rest, env);
+    } catch (error) {
+      await errors.report("Slash command registration", error);
+    }
     await worker.runOnce();
     worker.start();
   });

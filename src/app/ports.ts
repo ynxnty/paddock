@@ -1,3 +1,18 @@
+export interface PanelCourse {
+  name: string;
+  laps: number;
+}
+
+/** Everything a persistent embed displays, independent of how Discord renders it. */
+export type PanelView =
+  | { key: "queue"; waitingCount: number; sessionPlayerCount: number }
+  | { key: "rotation"; current: PanelCourse[] | null; next: PanelCourse[] | null }
+  | { key: "ta_ranking"; courses: PanelCourse[] | null };
+
+/**
+ * Every method must be safe to repeat: the outbox retries a call whenever it cannot tell that the
+ * previous attempt succeeded. A target that no longer exists counts as success.
+ */
 export interface DiscordGateway {
   deleteThread(threadId: string): Promise<void>;
   syncCourseRecordHolderRole(
@@ -6,4 +21,11 @@ export interface DiscordGateway {
     previousHolderDiscordId: string | null,
   ): Promise<void>;
   notifyUserOrFallback(discordUserId: string, content: string): Promise<void>;
+  notifyAdminLog(content: string): Promise<void>;
+  /** Edits the existing message, or posts a new one if it is null or deleted. Returns its ID. */
+  publishPanel(
+    channelId: string,
+    existingMessageId: string | null,
+    view: PanelView,
+  ): Promise<string>;
 }
