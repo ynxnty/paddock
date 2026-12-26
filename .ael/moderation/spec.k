@@ -78,14 +78,97 @@ ael.Operation(ref.component("app"), "submit_and_adjudicate_report") {
     preserves = [ref.invariant("inv_mod_01")]
 }
 
+ael.Operation(ref.component("app"), "record_violation") {
+    title = "Record a Player violation"
+    statement = "Raises the Penalty Level inside the caller's transaction, records the event, and queues the Player's notice."
+    satisfies = [
+        ref.requirement("req_mod_03"),
+        ref.requirement("req_mod_06"),
+    ]
+    preserves = [ref.invariant("inv_mod_02")]
+}
+
+ael.Operation(ref.component("app"), "set_penalty_level") {
+    title = "Set Penalty Level manually"
+    statement = "Replaces a Player's Penalty Level for Staff, notifies the Player, and queues an audit log entry."
+    satisfies = [ref.requirement("req_mod_05")]
+}
+
+ael.Operation(ref.component("app"), "decay_penalties") {
+    title = "Decay due Penalty Levels"
+    statement = "Lowers every Penalty Level from 1 through 4 that completed a 30-day violation-free interval."
+    satisfies = [ref.requirement("req_mod_04")]
+    preserves = [ref.invariant("inv_mod_03")]
+}
+
+ael.Operation(ref.component("discord"), "deliver_player_notice") {
+    title = "Deliver Player notice"
+    statement = "Sends a notice by DM and mentions the Player in the notification channel when the DM fails."
+    satisfies = [ref.requirement("req_mod_06")]
+}
+
+impl.Bind(ref.component("domain").operation("apply_penalty_and_decay")) {
+    code = [
+        impl.symbol("addPenalty", "src/domain/penalty.ts"),
+        impl.symbol("overridePenalty", "src/domain/penalty.ts"),
+        impl.symbol("decayPenalty", "src/domain/penalty.ts"),
+        impl.symbol("isQueueRestricted", "src/domain/penalty.ts"),
+    ]
+    verified_by = [
+        impl.symbol("penalty_rules::raises_one_level_per_violation_with_the_restriction_of_the_new_level"),
+        impl.symbol("penalty_rules::restricts_until_the_expiry_and_not_at_levels_zero_and_one"),
+        impl.symbol("penalty_rules::restarts_the_restriction_and_the_decay_interval_on_a_staff_override"),
+        impl.symbol("penalty_rules::accepts_only_levels_zero_to_five_and_well_formed_player_ids"),
+    ]
+}
+
+impl.Bind(ref.component("app").operation("record_violation")) {
+    code = [impl.symbol("recordViolation", "src/app/penalties.ts")]
+    verified_by = [
+        impl.symbol("player_penalties::escalates_repeated_violations_and_notifies_the_player_each_time"),
+        impl.symbol("player_penalties::leaves_no_penalty_or_notice_when_the_surrounding_transaction_fails"),
+        impl.symbol("player_penalties::settles_overdue_decay_before_counting_a_new_violation"),
+    ]
+}
+
+impl.Bind(ref.component("app").operation("set_penalty_level")) {
+    code = [impl.symbol("setPenaltyLevel", "src/app/penalties.ts")]
+    verified_by = [
+        impl.symbol("player_penalties::lets_staff_set_any_level_and_records_who_did_it"),
+        impl.symbol("player_penalties::changes_nothing_when_the_target_does_not_exist"),
+        impl.symbol("admin_penalty_command::passes_the_input_on_and_shows_the_new_restriction_only_to_staff"),
+        impl.symbol("admin_penalty_command::explains_the_player_id_format_when_the_target_is_not_found"),
+    ]
+}
+
+impl.Bind(ref.component("app").operation("decay_penalties")) {
+    code = [impl.symbol("decayPenalties", "src/app/penalties.ts")]
+    verified_by = [impl.symbol("player_penalties::decays_every_due_player_once_and_never_a_banned_one")]
+}
+
+impl.Bind(ref.component("discord").operation("deliver_player_notice")) {
+    code = [impl.symbol("createDiscordGateway", "src/discord/bot.ts")]
+    verified_by = [
+        impl.symbol("discord_gateway::sends_a_notice_by_dm_and_mentions_the_player_in_the_channel_only_when_the_dm_fails"),
+        impl.symbol("discord_gateway::surfaces_a_notice_that_neither_dm_nor_channel_accepts_so_it_is_retried"),
+    ]
+}
+
 impl.Bind(ref.invariant("inv_mod_01")) {
     unverified = [impl.Gap { reason = "Pending Report eligibility validation implementation and Vitest verifier" }]
 }
 
 impl.Bind(ref.invariant("inv_mod_02")) {
-    unverified = [impl.Gap { reason = "Pending Queue Restriction stacking implementation and Vitest verifier" }]
+    verified_by = [
+        impl.symbol("penalty_rules::stacks_a_new_restriction_on_the_one_still_running"),
+        impl.symbol("penalty_rules::makes_the_restriction_indefinite_at_level_five_even_while_restricted"),
+    ]
 }
 
 impl.Bind(ref.invariant("inv_mod_03")) {
-    unverified = [impl.Gap { reason = "Pending Penalty Level decay implementation and Vitest verifier" }]
+    verified_by = [
+        impl.symbol("penalty_rules::decays_levels_one_to_four_once_per_thirty_days"),
+        impl.symbol("penalty_rules::never_decays_level_five"),
+        impl.symbol("player_penalties::decays_every_due_player_once_and_never_a_banned_one"),
+    ]
 }

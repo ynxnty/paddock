@@ -9,4 +9,5 @@ export type DiscordEffect =
   | { type: "delete_thread"; threadId: string }
   | { type: "sync_record_holder_role"; courseId: string }
   | { type: "update_embed"; panelKey: PanelKey }
-  | { type: "notify_user"; discordUserId: string; content: string };
+  | { type: "notify_user"; discordUserId: string; content: string }
+  | { type: "notify_admin_log"; content: string };

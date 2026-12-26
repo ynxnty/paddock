@@ -8,6 +8,9 @@ import {
 import type { EnvConfig } from "../config/index.js";
 import { IGN_MAX_LENGTH, REPORT_CATEGORIES } from "../domain/index.js";
 
+/** Keeps notices that quote the reason below the 2000-character limit of a message. */
+const REASON_MAX_LENGTH = 1000;
+
 export type AccessLevel = "everyone" | "staff";
 
 /** Every slash command, as `<command>` or `<command> <subcommand>`, with who may run it. */
@@ -202,7 +205,12 @@ export function buildCommandPayloads(): RESTPostAPIChatInputApplicationCommandsJ
               .setMaxValue(5)
               .setRequired(true),
           )
-          .addStringOption((option) => option.setName("reason").setDescription("理由")),
+          .addStringOption((option) =>
+            option
+              .setName("reason")
+              .setDescription("理由（対象のPlayerにも通知されます）")
+              .setMaxLength(REASON_MAX_LENGTH),
+          ),
       )
       .addSubcommand((sub) =>
         sub

@@ -8,6 +8,12 @@ export { runMigrations } from "./migrate.js";
 export { syncCourses } from "./repositories/courses.js";
 export { findRotationCourses } from "./repositories/mapRotations.js";
 export {
+  findPlayerPenalty,
+  listDecayCandidates,
+  type PlayerPenalty,
+  savePenaltyChange,
+} from "./repositories/penalties.js";
+export {
   completeEffect,
   enqueueEffect,
   findIncompleteEffect,

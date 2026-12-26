@@ -1,5 +1,6 @@
 import pino from "pino";
 import {
+  decayPenalties,
   ErrorReporter,
   getPlayerStatus,
   initializeDatabase,
@@ -7,12 +8,14 @@ import {
   PanelPublisher,
   PollingWorker,
   registerPlayer,
+  setPenaltyLevel,
   setupPanels,
   updatePlayerIgn,
 } from "./app/index.js";
 import { loadMapConfig, parseEnv } from "./config/index.js";
 import { openDatabase } from "./db/index.js";
 import {
+  createAdminPenaltyHandler,
   createAdminSetupHandler,
   createDiscordClient,
   createDiscordGateway,
@@ -92,6 +95,7 @@ export async function bootstrap(): Promise<void> {
           }
         },
       },
+      { name: "penalty decay", run: () => decayPenalties(dbHandle) },
       { name: "outbox", run: () => outbox.processDue() },
     ],
     onTaskError: (name, error) => void errors.report(`Polling worker: ${name}`, error),
@@ -104,6 +108,10 @@ export async function bootstrap(): Promise<void> {
     .command(
       "admin setup",
       createAdminSetupHandler(() => setupPanels({ dbHandle, outbox })),
+    )
+    .command(
+      "admin penalty",
+      createAdminPenaltyHandler((override) => setPenaltyLevel(dbHandle, override)),
     )
     .command(
       "register",

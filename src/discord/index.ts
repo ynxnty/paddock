@@ -1,3 +1,4 @@
+export { createAdminPenaltyHandler } from "./adminPenalty.js";
 export { createAdminSetupHandler } from "./adminSetup.js";
 export { createDiscordClient, createDiscordGateway } from "./bot.js";
 export {
