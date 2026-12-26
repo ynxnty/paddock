@@ -3,8 +3,10 @@ import {
   drawHost,
   explainCancellation,
   type HostCandidate,
+  hasMajority,
   normalizeRoomId,
   selectCourse,
+  tallyVotes,
 } from "../../src/domain/index.js";
 
 const LOWEST = () => 0;
@@ -39,6 +41,13 @@ describe("session_progress_rules", () => {
     expect(select(["fuji", "fuji", "spa", null])).toEqual(["fuji", "fuji"]);
     expect(select(["fuji", "spa", null])).toEqual(["fuji", "spa"]);
     expect(select([null, null])).toEqual(["suzuka", "spa"]);
+  });
+
+  it("needs_more_than_half_of_those_who_can_vote", () => {
+    const needed = (voterCount: number) => tallyVotes(0, voterCount).needed;
+    expect([1, 2, 11, 12].map(needed)).toEqual([1, 2, 6, 7]);
+    expect(hasMajority(tallyVotes(5, 11))).toBe(false);
+    expect(hasMajority(tallyVotes(6, 11))).toBe(true);
   });
 
   it("accepts_exactly_sixteen_digits_however_they_are_typed", () => {

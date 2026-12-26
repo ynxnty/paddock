@@ -101,9 +101,9 @@ ael.Operation(ref.component("app"), "finish_race") {
     statement = "Moves RACING to SUBMITTING for the Host at once, or for a majority ten minutes after the room ID."
 }
 
-ael.Operation(ref.component("app"), "time_out_session_phases") {
-    title = "Time out Session phases"
-    statement = "Selects the Course, cancels with a Host penalty, or escalates to DISPUTED with a Staff notice when a phase expires."
+ael.Operation(ref.component("app"), "time_out_sessions") {
+    title = "Time out Session States"
+    statement = "Selects the Course, cancels with a Host penalty, or escalates to DISPUTED with a Staff notice when a state expires."
     satisfies = [ref.requirement("req_mod_01")]
 }
 
@@ -323,8 +323,11 @@ impl.Bind(ref.component("domain").operation("transition_room_setup")) {
 impl.Bind(ref.component("domain").operation("transition_racing")) {
     code = [
         impl.symbol("finishVoteOpensAt", "src/domain/sessionProgress.ts"),
+        impl.symbol("tallyVotes", "src/domain/sessionProgress.ts"),
+        impl.symbol("hasMajority", "src/domain/sessionProgress.ts"),
     ]
     verified_by = [
+        impl.symbol("session_progress_rules::needs_more_than_half_of_those_who_can_vote"),
         impl.symbol("session_progress::lets_a_majority_of_the_others_end_the_race_from_ten_minutes_after_the_room_id"),
     ]
 }
@@ -392,7 +395,7 @@ impl.Bind(ref.component("app").operation("finish_race")) {
     ]
 }
 
-impl.Bind(ref.component("app").operation("time_out_session_phases")) {
+impl.Bind(ref.component("app").operation("time_out_sessions")) {
     code = [
         impl.symbol("advanceSessions", "src/app/sessionProgress.ts"),
     ]
@@ -413,10 +416,10 @@ impl.Bind(ref.component("app").operation("sync_session_thread")) {
         impl.symbol("matchmaking::opens_the_thread_of_one_session_while_another_one_hangs"),
         impl.symbol("session_thread::gives_up_on_a_deleted_thread_but_retries_other_errors"),
         impl.symbol("session_thread::mentions_everyone_and_offers_the_ready_button_only_during_the_ready_check"),
-        impl.symbol("session_thread::offers_only_the_controls_that_the_current_phase_accepts"),
+        impl.symbol("session_thread::offers_only_the_controls_that_the_current_state_accepts"),
         impl.symbol("session_thread::shows_the_votes_the_host_and_then_the_room"),
         impl.symbol("session_thread::deletes_the_old_message_before_a_repost_even_if_it_is_already_gone"),
-        impl.symbol("session_progress::notifies_the_players_of_every_new_phase_but_not_of_single_votes"),
+        impl.symbol("session_progress::notifies_the_players_of_every_new_state_but_not_of_single_votes"),
         impl.symbol("session_thread::reuses_the_thread_that_an_earlier_attempt_created"),
         impl.symbol("session_thread::invites_the_others_when_a_player_has_left_the_server"),
     ]

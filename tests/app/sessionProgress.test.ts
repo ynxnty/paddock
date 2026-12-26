@@ -22,9 +22,11 @@ import { FakeDiscord, openInitializedDatabase } from "../support/app.js";
 const START = Date.parse("2026-12-26T12:00:00+09:00");
 const SECOND = 1_000;
 const MINUTE = 60 * SECOND;
-const PLAYERS = ["a", "b", "c", "d", "e"];
-/** floor(5 / 2) + 1 */
+const PLAYERS = ["a", "b", "c", "d"];
+/** Of all four Players. */
 const MAJORITY = 3;
+/** Of the three Players other than the Host. */
+const MAJORITY_WITHOUT_HOST = 2;
 const ROOM_ID = "1234567890123456";
 
 describe("session_progress", () => {
@@ -124,21 +126,20 @@ describe("session_progress", () => {
 
   it("selects_the_course_as_soon_as_everyone_has_voted_and_counts_only_the_last_vote", async () => {
     const [first = "", second = ""] = await courseIds();
-    for (const id of ["a", "b", "c", "d"]) {
+    for (const id of ["a", "b", "c"]) {
       expect(vote(id, first)).toEqual({ outcome: "voted" });
     }
     vote("c", second);
-    vote("d", second);
     vote("b", second);
     expect((await shown()).state).toBe("HOST_VOTE");
 
-    vote("e", first);
+    vote("d", second);
     expect(await shown()).toMatchObject({
       state: "ROOM_SETUP",
       selectedCourse: { id: second },
       expiresAt: now + 10 * MINUTE,
     });
-    expect(vote("e", first)).toEqual({ outcome: "closed" });
+    expect(vote("d", first)).toEqual({ outcome: "closed" });
   });
 
   it("turns_away_votes_from_outsiders_and_for_other_courses", async () => {
@@ -193,7 +194,7 @@ describe("session_progress", () => {
 
     expect(decline(await host())).toBe("cancelled");
     expect(await shown()).toMatchObject({ state: "CANCELLED", cancellation: "no_host" });
-    expect(penaltyLevels()).toEqual([0, 0, 0, 0, 0]);
+    expect(penaltyLevels()).toEqual([0, 0, 0, 0]);
   });
 
   it("draws_someone_who_declined_again_only_after_they_volunteer", async () => {
@@ -207,18 +208,25 @@ describe("session_progress", () => {
 
   it("replaces_the_host_when_a_majority_requests_it_and_starts_the_count_over", async () => {
     const first = await host();
-    const [one = "", two = "", three = ""] = await others();
+    const [one = "", two = ""] = await others();
     expect(requestChange(first)).toEqual({ outcome: "is_host" });
-    expect(requestChange(one)).toEqual({ outcome: "recorded", count: 1, needed: MAJORITY });
-    expect(requestChange(one)).toEqual({ outcome: "withdrawn", count: 0, needed: MAJORITY });
+    expect(requestChange(one)).toEqual({
+      outcome: "recorded",
+      count: 1,
+      needed: MAJORITY_WITHOUT_HOST,
+    });
+    expect(requestChange(one)).toEqual({
+      outcome: "withdrawn",
+      count: 0,
+      needed: MAJORITY_WITHOUT_HOST,
+    });
     requestChange(one);
-    requestChange(two);
     expect(await host()).toBe(first);
-    expect(requestChange(three)).toEqual({ outcome: "passed" });
+    expect(requestChange(two)).toEqual({ outcome: "passed" });
 
     const second = await host();
     expect(second).not.toBe(first);
-    expect(requestChange(first)).toEqual({ outcome: "recorded", count: 1, needed: MAJORITY });
+    expect(requestChange(first)).toMatchObject({ outcome: "recorded", count: 1 });
   });
 
   it("gives_a_new_host_the_full_ten_minutes_to_set_up_the_room", async () => {
@@ -247,7 +255,7 @@ describe("session_progress", () => {
 
     expect(await shown()).toMatchObject({ state: "CANCELLED", cancellation: "majority_vote" });
     expect(voteCancel("d")).toEqual({ outcome: "closed" });
-    expect(penaltyLevels()).toEqual([0, 0, 0, 0, 0]);
+    expect(penaltyLevels()).toEqual([0, 0, 0, 0]);
     now += 5 * MINUTE;
     await tick();
     expect(discord.deletedThreads).toEqual(["thread-1"]);
@@ -317,7 +325,7 @@ describe("session_progress", () => {
     discord.offline = false;
     outbox.recover();
     expect((await shown()).state).toBe("CANCELLED");
-    expect(penaltyLevels()).toEqual([0, 0, 0, 0, 0]);
+    expect(penaltyLevels()).toEqual([0, 0, 0, 0]);
   });
 
   it("lets_the_host_end_the_race_at_any_time", async () => {
@@ -330,14 +338,13 @@ describe("session_progress", () => {
   it("lets_a_majority_of_the_others_end_the_race_from_ten_minutes_after_the_room_id", async () => {
     await reachRacing();
     const opensAt = now + 10 * MINUTE;
-    const [one = "", two = "", three = ""] = await others();
+    const [one = "", two = ""] = await others();
     now = opensAt - 1;
     expect(finish(one)).toEqual({ outcome: "too_early", opensAt });
     now = opensAt;
-    expect(finish(one)).toEqual({ outcome: "recorded", count: 1, needed: MAJORITY });
-    expect(finish(two)).toEqual({ outcome: "recorded", count: 2, needed: MAJORITY });
+    expect(finish(one)).toEqual({ outcome: "recorded", count: 1, needed: MAJORITY_WITHOUT_HOST });
     expect((await shown()).state).toBe("RACING");
-    expect(finish(three)).toEqual({ outcome: "passed" });
+    expect(finish(two)).toEqual({ outcome: "passed" });
     expect((await shown()).state).toBe("SUBMITTING");
   });
 
@@ -350,7 +357,7 @@ describe("session_progress", () => {
     await tick();
     expect(await shown()).toMatchObject({ state: "DISPUTED", expiresAt: null });
     expect(discord.staffNotices).toEqual([expect.stringMatching(/#1.*<#thread-1>/s)]);
-    expect(penaltyLevels()).toEqual([0, 0, 0, 0, 0]);
+    expect(penaltyLevels()).toEqual([0, 0, 0, 0]);
 
     now += 7 * 24 * 60 * MINUTE;
     await tick();
@@ -359,7 +366,7 @@ describe("session_progress", () => {
     expect(discord.deletedThreads).toEqual([]);
   });
 
-  it("notifies_the_players_of_every_new_phase_but_not_of_single_votes", async () => {
+  it("notifies_the_players_of_every_new_state_but_not_of_single_votes", async () => {
     const { posts } = await shown();
     vote("a", (await courseIds())[0] ?? "");
     voteCancel("a");

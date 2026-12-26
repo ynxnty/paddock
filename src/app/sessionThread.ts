@@ -9,7 +9,12 @@ import {
   savePersistentMessage,
   saveSessionThread,
 } from "../db/index.js";
-import { approvalQuorum, explainCancellation, isTerminalSessionState } from "../domain/index.js";
+import {
+  explainCancellation,
+  hasMajority,
+  isTerminalSessionState,
+  tallyVotes,
+} from "../domain/index.js";
 import type { DiscordGateway, SessionView } from "./ports.js";
 
 /**
@@ -83,10 +88,18 @@ function readView(db: PaddockDatabase, session: SessionRecord): SessionView {
   const courses = findCourses(db, session.courseIds);
   const host = participants.find(({ playerId }) => playerId === session.hostPlayerId);
   const support = {
-    hostChange: participants.filter((entry) => entry.hostChangeVoted).length,
-    cancel: participants.filter((entry) => entry.cancelVoted).length,
-    finish: participants.filter((entry) => entry.finishVoted).length,
-    needed: approvalQuorum(participants.length),
+    hostChange: tallyVotes(
+      participants.filter((entry) => entry.hostChangeVoted).length,
+      participants.length - 1,
+    ),
+    cancel: tallyVotes(
+      participants.filter((entry) => entry.cancelVoted).length,
+      participants.length,
+    ),
+    finish: tallyVotes(
+      participants.filter((entry) => entry.finishVoted).length,
+      participants.length - 1,
+    ),
   };
   return {
     sessionId: session.id,
@@ -108,7 +121,7 @@ function readView(db: PaddockDatabase, session: SessionRecord): SessionView {
       session.state === "CANCELLED"
         ? explainCancellation({
             allReady: participants.every((entry) => entry.readyAt !== null),
-            majorityVoted: support.cancel >= support.needed,
+            majorityVoted: hasMajority(support.cancel),
             hasHost: host !== undefined,
             hasRoom: session.roomId !== null,
           })

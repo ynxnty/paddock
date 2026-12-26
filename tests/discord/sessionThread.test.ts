@@ -29,7 +29,11 @@ const VIEW: SessionView = {
       hostVolunteered: false,
     },
   ],
-  support: { hostChange: 0, cancel: 0, finish: 0, needed: 2 },
+  support: {
+    hostChange: { count: 0, needed: 1 },
+    cancel: { count: 0, needed: 2 },
+    finish: { count: 0, needed: 1 },
+  },
   cancellation: null,
 };
 
@@ -134,7 +138,7 @@ describe("session_thread", () => {
     expect(JSON.stringify(cancelled.embeds)).toContain("中止");
   });
 
-  it("offers_only_the_controls_that_the_current_phase_accepts", () => {
+  it("offers_only_the_controls_that_the_current_state_accepts", () => {
     const beforeRace = ["host_decline", "host_volunteer", "host_change", "cancel_vote"];
     const expected: [SessionView["state"], string[]][] = [
       ["HOST_VOTE", ["vote", ...beforeRace]],
@@ -160,7 +164,7 @@ describe("session_thread", () => {
       state: "HOST_VOTE",
       hostDiscordId: "1",
       participants: [first, { ...second, votedCourseId: "suzuka", hostVolunteered: true }],
-      support: { ...VIEW.support, cancel: 1 },
+      support: { ...VIEW.support, cancel: { count: 1, needed: 2 } },
     });
     const votingEmbed = JSON.stringify(voting.embeds);
     expect(votingEmbed).toContain("鈴鹿サーキット（10周）: 1票");

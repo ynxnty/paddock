@@ -10,8 +10,10 @@ import type { PanelCourse, SessionView, SessionViewParticipant } from "../app/in
 import {
   type CancellationReason,
   HOST_ONLY_FINISH_MS,
+  isBeforeRace,
   MINUTE_MS,
   QUEUE_COOLDOWN_MS,
+  type VoteTally,
 } from "../domain/index.js";
 import { encodeCustomId } from "./customId.js";
 import { formatCourses } from "./panels.js";
@@ -121,7 +123,7 @@ function hostNote(view: SessionView, entry: SessionViewParticipant): string {
   if (entry.discordUserId === view.hostDiscordId) {
     return " 👑 Host";
   }
-  if (view.state !== "HOST_VOTE" && view.state !== "ROOM_SETUP") {
+  if (!isBeforeRace(view.state)) {
     return "";
   }
   if (entry.hostVolunteered) {
@@ -132,7 +134,7 @@ function hostNote(view: SessionView, entry: SessionViewParticipant): string {
 
 function controls(view: SessionView): Row[] {
   const { sessionId, support } = view;
-  const tally = (count: number) => (count === 0 ? "" : `（${count} / ${support.needed}）`);
+  const tally = ({ count, needed }: VoteTally) => (count === 0 ? "" : `（${count} / ${needed}）`);
   const button = (action: string, label: string, style: ButtonStyle) =>
     new ButtonBuilder()
       .setCustomId(sessionCustomId(action, sessionId))

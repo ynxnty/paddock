@@ -16,18 +16,22 @@ import {
   saveSessionState,
 } from "../db/index.js";
 import {
-  approvalQuorum,
   CANCELLED_THREAD_GRACE_MS,
   drawHost,
   finishVoteOpensAt,
   HOST_VOTE_MS,
+  hasMajority,
+  isBeforeRace,
   MINUTE_MS,
   normalizeRoomId,
   RACING_MS,
   ROOM_SETUP_MS,
+  SESSION_STATES,
   type SessionState,
   SUBMITTING_MS,
   selectCourse,
+  tallyVotes,
+  type VoteTally,
 } from "../domain/index.js";
 import { recordViolation } from "./penalties.js";
 import { wasShownSince } from "./sessionThread.js";
@@ -41,7 +45,7 @@ type HostDenial = ParticipationDenial | { outcome: "not_host" };
 
 /** Voting a second time withdraws the vote. */
 export type MajorityVoteResult =
-  { outcome: "recorded" | "withdrawn"; count: number; needed: number } | { outcome: "passed" };
+  ({ outcome: "recorded" | "withdrawn" } & VoteTally) | { outcome: "passed" };
 
 export type CourseVoteResult = ParticipationDenial | { outcome: "voted" | "unknown_course" };
 export type DeclineHostResult = HostDenial | { outcome: "replaced" | "cancelled" };
@@ -54,8 +58,7 @@ export type RoomIdResult =
 export type FinishRaceResult =
   ParticipationDenial | MajorityVoteResult | { outcome: "too_early"; opensAt: number };
 
-/** The states before the race, in which the Host can change and the Session can be called off. */
-const BEFORE_RACE: readonly SessionState[] = ["HOST_VOTE", "ROOM_SETUP"];
+const BEFORE_RACE = SESSION_STATES.filter(isBeforeRace);
 const ROOM_ID_STATES: readonly SessionState[] = ["ROOM_SETUP", "RACING"];
 
 interface Action {
@@ -74,7 +77,7 @@ export function startHostVote(db: PaddockDatabase, sessionId: number, now: numbe
   enterState(db, sessionId, "HOST_VOTE", now + HOST_VOTE_MS, now);
 }
 
-/** Polling task: moves on every Session whose current phase has run out of time. */
+/** Polling task: moves on every Session whose current state has run out of time. */
 export function advanceSessions({ sqlite, db }: DatabaseHandle, now: number = Date.now()): void {
   runImmediateTransaction(sqlite, () => {
     for (const state of ["HOST_VOTE", "ROOM_SETUP", "RACING"] as const) {
@@ -228,7 +231,7 @@ export function finishRace(
 
 /**
  * Runs `perform` in one transaction if the Player takes part and the Session is in one of `states`.
- * An overdue Session times out first, so that nobody acts in a phase that has already ended.
+ * An overdue Session times out first, so that nobody acts in a state that has already ended.
  */
 function act<T>(
   { sqlite, db }: DatabaseHandle,
@@ -265,14 +268,15 @@ function toggleVote(
   const supports = !actor[vote];
   saveParticipantChoice(db, session.id, actor.playerId, { [vote]: supports });
   const othersInFavor = participants.filter((entry) => entry !== actor && entry[vote]).length;
-  const count = othersInFavor + (supports ? 1 : 0);
-  const needed = approvalQuorum(participants.length);
-  if (count >= needed) {
+  // The Host declines or ends the race directly, and so only votes on a cancellation.
+  const voterCount = vote === "cancelVoted" ? participants.length : participants.length - 1;
+  const tally = tallyVotes(othersInFavor + (supports ? 1 : 0), voterCount);
+  if (hasMajority(tally)) {
     onMajority();
     return { outcome: "passed" };
   }
   refreshMessage(db, session.id, now);
-  return { outcome: supports ? "recorded" : "withdrawn", count, needed };
+  return { outcome: supports ? "recorded" : "withdrawn", ...tally };
 }
 
 /** The outgoing Host counts as declined. Cancels the Session when nobody is left to take over. */

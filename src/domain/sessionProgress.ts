@@ -1,10 +1,30 @@
 import { MINUTE_MS } from "./matchmaking.js";
+import { approvalQuorum, type SessionState } from "./types.js";
 
 export const ROOM_SETUP_MS = 10 * MINUTE_MS;
 export const RACING_MS = 60 * MINUTE_MS;
 export const SUBMITTING_MS = 30 * MINUTE_MS;
 /** How long after the room ID was issued only the Host may end the race. */
 export const HOST_ONLY_FINISH_MS = 10 * MINUTE_MS;
+
+/** Until the race starts, the Host can change and the Players can call the Session off. */
+export function isBeforeRace(state: SessionState): boolean {
+  return state === "HOST_VOTE" || state === "ROOM_SETUP";
+}
+
+export interface VoteTally {
+  count: number;
+  needed: number;
+}
+
+/** Leave the Host out of `voterCount` for votes that the Host cannot cast. */
+export function tallyVotes(count: number, voterCount: number): VoteTally {
+  return { count, needed: approvalQuorum(voterCount) };
+}
+
+export function hasMajority({ count, needed }: VoteTally): boolean {
+  return count >= needed;
+}
 
 export interface HostCandidate {
   playerId: number;

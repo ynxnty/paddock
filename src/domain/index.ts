@@ -46,11 +46,15 @@ export {
   finishVoteOpensAt,
   HOST_ONLY_FINISH_MS,
   type HostCandidate,
+  hasMajority,
+  isBeforeRace,
   normalizeRoomId,
   RACING_MS,
   ROOM_SETUP_MS,
   SUBMITTING_MS,
   selectCourse,
+  tallyVotes,
+  type VoteTally,
 } from "./sessionProgress.js";
 export {
   findSubmissionObstacle,

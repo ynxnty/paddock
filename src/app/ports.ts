@@ -1,4 +1,4 @@
-import type { CancellationReason, SessionState, TaSubmission } from "../domain/index.js";
+import type { CancellationReason, SessionState, TaSubmission, VoteTally } from "../domain/index.js";
 
 export interface PanelCourse {
   id: string;
@@ -28,8 +28,7 @@ export interface SessionView {
   hostDiscordId: string | null;
   roomId: string | null;
   participants: SessionViewParticipant[];
-  /** How many Players support each request, and how many it takes. */
-  support: { hostChange: number; cancel: number; finish: number; needed: number };
+  support: { hostChange: VoteTally; cancel: VoteTally; finish: VoteTally };
   /** Null unless the Session is cancelled. */
   cancellation: CancellationReason | null;
 }

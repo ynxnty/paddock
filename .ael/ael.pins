@@ -278,7 +278,7 @@
       "verifier_symbols": {
         "tests::app::sessionProgress.test::session_progress::cancels_without_penalties_when_a_majority_agrees_and_deletes_the_thread": {
           "file": "tests/app/sessionProgress.test.ts",
-          "body_hash": "9910de87fdae23f5fbe62b00f75e65cc9641abb20d94363e82b441c39f8bfbfa"
+          "body_hash": "90877e724decd9737fba6707716578bdbccfdcaba4b00742fd7a4396628e222d"
         }
       }
     },
@@ -300,7 +300,7 @@
       "verifier_symbols": {
         "tests::app::sessionProgress.test::session_progress::cancels_without_penalties_once_everyone_has_declined_to_host": {
           "file": "tests/app/sessionProgress.test.ts",
-          "body_hash": "301ada5968bafe1c32475ccdf491e6bf2c4ab68c6e6ed96989cd4984e977e074"
+          "body_hash": "75a51649a5007fc68c02cb5cf855ee37811438c96cd04964e88e9be3922e1f0e"
         },
         "tests::app::sessionProgress.test::session_progress::draws_someone_who_declined_again_only_after_they_volunteer": {
           "file": "tests/app/sessionProgress.test.ts",
@@ -316,7 +316,7 @@
         },
         "tests::app::sessionProgress.test::session_progress::replaces_the_host_when_a_majority_requests_it_and_starts_the_count_over": {
           "file": "tests/app/sessionProgress.test.ts",
-          "body_hash": "6eb233c58a52987592c0856dfae1d7464dd75e53a16ad764a7d072392ebcaa65"
+          "body_hash": "c29fab461f152bf35ec53670b99d5af8aa6ad1111b1de1f3b11fc9820e550a32"
         },
         "tests::discord::sessionProgress.test::session_controls::explains_why_an_action_was_refused": {
           "file": "tests/discord/sessionProgress.test.ts",
@@ -428,7 +428,7 @@
       "verifier_symbols": {
         "tests::app::sessionProgress.test::session_progress::lets_a_majority_of_the_others_end_the_race_from_ten_minutes_after_the_room_id": {
           "file": "tests/app/sessionProgress.test.ts",
-          "body_hash": "b70d0180a46a2314558dc7a376dc9e2e2d12d3eb54872dcaa377aa8e41c9dd5e"
+          "body_hash": "a61f0d5325ecf8da42e5385400665daef719525c79d195d3bb4e8d28713fd7c3"
         },
         "tests::app::sessionProgress.test::session_progress::lets_the_host_end_the_race_at_any_time": {
           "file": "tests/app/sessionProgress.test.ts",
@@ -854,9 +854,9 @@
           "file": "tests/app/matchmaking.test.ts",
           "body_hash": "8a036b405b03bb104aa29d573ba476efa80b86fec9b35f0d68da62e126beee7f"
         },
-        "tests::app::sessionProgress.test::session_progress::notifies_the_players_of_every_new_phase_but_not_of_single_votes": {
+        "tests::app::sessionProgress.test::session_progress::notifies_the_players_of_every_new_state_but_not_of_single_votes": {
           "file": "tests/app/sessionProgress.test.ts",
-          "body_hash": "1a6cb1cfca49bc07f23a5d2722d84f0d57c88288c0ad51c98b498f478e10ca74"
+          "body_hash": "5c9fb76fca5f5d5cc021d5dd31af73dfaf6dfd86c0664a5a252d805ddf5b7dab"
         },
         "tests::discord::sessionThread.test::session_thread::deletes_the_old_message_before_a_repost_even_if_it_is_already_gone": {
           "file": "tests/discord/sessionThread.test.ts",
@@ -874,9 +874,9 @@
           "file": "tests/discord/sessionThread.test.ts",
           "body_hash": "204e1f6c0d650ae3580c5cd742f4028f3c8a0832277bd4d307ab2dfe0b9059d0"
         },
-        "tests::discord::sessionThread.test::session_thread::offers_only_the_controls_that_the_current_phase_accepts": {
+        "tests::discord::sessionThread.test::session_thread::offers_only_the_controls_that_the_current_state_accepts": {
           "file": "tests/discord/sessionThread.test.ts",
-          "body_hash": "a1424cf70152a76c0c16bc823dd625189ba9213f4222c9f5af370fdbda2edd9b"
+          "body_hash": "90f8c4e8be7056f356d28d4dd26fdb4503e75e5cb07f5e337ab6e5b2d7c2fce2"
         },
         "tests::discord::sessionThread.test::session_thread::reuses_the_thread_that_an_earlier_attempt_created": {
           "file": "tests/discord/sessionThread.test.ts",
@@ -884,11 +884,11 @@
         },
         "tests::discord::sessionThread.test::session_thread::shows_the_votes_the_host_and_then_the_room": {
           "file": "tests/discord/sessionThread.test.ts",
-          "body_hash": "cc1e69a10e644a7fc483e14a1b4f9d57c7a543058fc2f9a206e916be5a482079"
+          "body_hash": "c60f8cb2963a0d9066ff3e5ddbca3607188b5910f2b38e46bab67d0689549bd7"
         }
       }
     },
-    "operation.app::time_out_session_phases": {
+    "operation.app::time_out_sessions": {
       "signatures": {
         "src::app::sessionProgress::advanceSessions": {
           "file": "src/app/sessionProgress.ts",
@@ -902,11 +902,11 @@
         },
         "tests::app::sessionProgress.test::session_progress::does_not_penalize_a_host_whom_discord_never_told_about_the_room_setup": {
           "file": "tests/app/sessionProgress.test.ts",
-          "body_hash": "b08639d070ffde7d4505ebebd473def2303dac1227b989896f63ae4d6f77a7ad"
+          "body_hash": "d38950470b4d0d154003b8cab1930c31fdb1933ec2a9ef95d80539a4c31ec787"
         },
         "tests::app::sessionProgress.test::session_progress::hands_a_race_over_to_staff_after_sixty_minutes_and_keeps_the_thread": {
           "file": "tests/app/sessionProgress.test.ts",
-          "body_hash": "9bff0c1b283eb07a60e429fcf4548e0ca682332a6a0ede29119bde1fb6dfe245"
+          "body_hash": "32b99f1adc105003c3489ec30650e14d3117f64e65a3b47d467ec2004cc7eeb7"
         },
         "tests::app::sessionProgress.test::session_progress::selects_a_course_after_two_minutes_even_without_votes": {
           "file": "tests/app/sessionProgress.test.ts",
@@ -958,7 +958,7 @@
         },
         "tests::app::sessionProgress.test::session_progress::selects_the_course_as_soon_as_everyone_has_voted_and_counts_only_the_last_vote": {
           "file": "tests/app/sessionProgress.test.ts",
-          "body_hash": "cf953d0dae398300040901e5e7ce2f628488e8b2f3a77c29e61758c5299a8be0"
+          "body_hash": "492065bf9fc5dbf17164924bf363b11561d151778660a59aba506583ef88fe02"
         },
         "tests::app::sessionProgress.test::session_progress::turns_away_votes_from_outsiders_and_for_other_courses": {
           "file": "tests/app/sessionProgress.test.ts",
@@ -1257,12 +1257,24 @@
         "src::domain::sessionProgress::finishVoteOpensAt": {
           "file": "src/domain/sessionProgress.ts",
           "signature_hash": "aaf181e874168723d894bd7af8c13e16ec62c354e6686363f4b6d8dc012254dc"
+        },
+        "src::domain::sessionProgress::hasMajority": {
+          "file": "src/domain/sessionProgress.ts",
+          "signature_hash": "850ca852a540418cefa48943efa3f02658ad900d074718a054aaf9ce72809a1e"
+        },
+        "src::domain::sessionProgress::tallyVotes": {
+          "file": "src/domain/sessionProgress.ts",
+          "signature_hash": "4fd7e24e91821d2517d8752c2a8150a42d4e9f8c3a2f34ed42cd441c65d8b4c8"
         }
       },
       "verifier_symbols": {
         "tests::app::sessionProgress.test::session_progress::lets_a_majority_of_the_others_end_the_race_from_ten_minutes_after_the_room_id": {
           "file": "tests/app/sessionProgress.test.ts",
-          "body_hash": "b70d0180a46a2314558dc7a376dc9e2e2d12d3eb54872dcaa377aa8e41c9dd5e"
+          "body_hash": "a61f0d5325ecf8da42e5385400665daef719525c79d195d3bb4e8d28713fd7c3"
+        },
+        "tests::domain::sessionProgress.test::session_progress_rules::needs_more_than_half_of_those_who_can_vote": {
+          "file": "tests/domain/sessionProgress.test.ts",
+          "body_hash": "0b1a55eb2075918c9573b330d98bc5bb2c366dddc674250296c813ba8d1cd7cf"
         }
       }
     },
