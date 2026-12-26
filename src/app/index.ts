@@ -61,7 +61,6 @@ export { initializeDatabase } from "./startup.js";
 export {
   type ApproveResultsResult,
   approveResults,
-  completeSession,
   type DeclareRankResult,
   declareRank,
   type ProposeDnfResult,

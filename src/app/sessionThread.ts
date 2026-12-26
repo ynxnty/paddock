@@ -3,6 +3,7 @@ import {
   countProofs,
   type DatabaseHandle,
   findCourses,
+  findLatestProofUrl,
   findPersistentMessage,
   findSession,
   listParticipants,
@@ -108,7 +109,6 @@ function readView(db: PaddockDatabase, session: SessionRecord): SessionView {
   };
   const proofCount = countProofs(db, session.id);
   const dnfVotes = countDnfVotes(db, session.id);
-  const { duplicateRanks, missingRanks } = findTableIssues(participants);
   return {
     sessionId: session.id,
     state: session.state,
@@ -137,8 +137,8 @@ function readView(db: PaddockDatabase, session: SessionRecord): SessionView {
     support,
     submission: {
       proofCount,
-      duplicateRanks,
-      missingRanks,
+      latestProofUrl: findLatestProofUrl(db, session.id),
+      ...findTableIssues(participants),
       isApprovable: assessSubmission(participants, proofCount) === "approvable",
       approval: tallyApprovals(participants),
     },

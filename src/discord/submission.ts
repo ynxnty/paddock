@@ -52,7 +52,7 @@ export const createApproveHandler = (approve: SessionAction<ApproveResultsResult
     }
   });
 
-/** Shows the image to the whole thread, because the Players have to check the table against it. */
+/** Shows every accepted image to the whole thread. The Session message only has the latest one. */
 export function createSessionProofHandler(
   submit: (threadId: string, discordUserId: string, image: ProofImage) => SubmitProofResult,
 ): CommandHandler {

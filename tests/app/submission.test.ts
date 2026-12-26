@@ -190,13 +190,16 @@ describe("submission", () => {
     discord.offline = false;
     outbox.recover();
     await outbox.processDue();
-    prove("b");
+    prove("b", { ...IMAGE, url: `${IMAGE.url}?second` });
     await outbox.processDue();
     expect(discord.archivedProofs).toMatchObject([
       { sessionId: 1, submittedByDiscordId: "a", attachmentUrl: IMAGE.url },
       { sessionId: 1, submittedByDiscordId: "b" },
     ]);
-    expect((await shown()).submission.proofCount).toBe(2);
+    expect((await shown()).submission).toMatchObject({
+      proofCount: 2,
+      latestProofUrl: `${IMAGE.url}?second`,
+    });
   });
 
   it("accepts_a_proof_only_as_an_image_from_a_participant_in_the_session_thread", async () => {

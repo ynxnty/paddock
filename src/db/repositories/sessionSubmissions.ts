@@ -1,4 +1,4 @@
-import { and, count, eq } from "drizzle-orm";
+import { and, count, desc, eq } from "drizzle-orm";
 import type { ResultProof } from "../../domain/index.js";
 import type { PaddockDatabase } from "../connection.js";
 import { players, sessionDnfVotes, sessionProofs } from "../schema.js";
@@ -37,6 +37,16 @@ export function countProofs(db: PaddockDatabase, sessionId: number): number {
     .where(eq(sessionProofs.sessionId, sessionId))
     .get();
   return row?.value ?? 0;
+}
+
+export function findLatestProofUrl(db: PaddockDatabase, sessionId: number): string | null {
+  const row = db
+    .select({ url: sessionProofs.attachmentUrl })
+    .from(sessionProofs)
+    .where(eq(sessionProofs.sessionId, sessionId))
+    .orderBy(desc(sessionProofs.id))
+    .get();
+  return row?.url ?? null;
 }
 
 export function saveProofArchive(db: PaddockDatabase, id: number, archiveMessageId: string): void {

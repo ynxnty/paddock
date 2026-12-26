@@ -63,6 +63,16 @@ export {
 } from "./repositories/queueEntries.js";
 export { ensureActiveSeason, getActiveSeasonId } from "./repositories/seasons.js";
 export {
+  clearDnfVotes,
+  countDnfVotes,
+  countProofs,
+  findLatestProofUrl,
+  findProof,
+  insertProof,
+  saveProofArchive,
+  toggleDnfVote,
+} from "./repositories/sessionSubmissions.js";
+export {
   clearHostChangeVotes,
   findActiveSessionId,
   findSession,
@@ -86,15 +96,6 @@ export {
   saveSessionThread,
   saveSubmissionTable,
 } from "./repositories/sessions.js";
-export {
-  clearDnfVotes,
-  countDnfVotes,
-  countProofs,
-  findProof,
-  insertProof,
-  saveProofArchive,
-  toggleDnfVote,
-} from "./repositories/submissions.js";
 export {
   findRecordHolder,
   findTaStanding,

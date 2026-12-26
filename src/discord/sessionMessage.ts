@@ -52,6 +52,8 @@ export function renderSessionMessage(view: SessionView): SessionMessage {
   embed.addFields({ name: hasResults(view) ? "結果" : "参加者", value: formatParticipants(view) });
   if (view.state === "SUBMITTING") {
     embed.addFields({ name: "提出状況", value: formatProgress(view) });
+    // Next to the table, because the Players have to compare the two before they approve.
+    embed.setImage(view.submission.latestProofUrl);
   }
   return {
     content: userIds.map(mention).join(" "),
@@ -155,18 +157,18 @@ function formatResult(view: SessionView, entry: SessionViewParticipant): string 
   return line + notes.join("");
 }
 
-function formatProgress({ participants, submission }: SessionView): string {
+function formatProgress({ submission }: SessionView): string {
   const { proofCount, duplicateRanks, missingRanks, isApprovable, approval } = submission;
-  const undeclared = participants.filter((entry) => !entry.isDnf && entry.declaredRank === null);
+  const undeclaredCount = submission.undeclaredPlayerIds.length;
   const lines: string[] = [];
-  if (undeclared.length > 0) {
-    lines.push(`⚠️ 順位が未入力: ${undeclared.length}人`);
+  if (undeclaredCount > 0) {
+    lines.push(`⚠️ 順位が未入力: ${undeclaredCount}人`);
   }
   if (duplicateRanks.length > 0) {
     lines.push(`⚠️ 順位が重複: ${formatRanks(duplicateRanks)}`);
   }
   // While ranks are still coming in, a gap is nothing to act on.
-  if (undeclared.length === 0 && missingRanks.length > 0) {
+  if (undeclaredCount === 0 && missingRanks.length > 0) {
     lines.push(`⚠️ 該当者がいない順位: ${formatRanks(missingRanks)}`);
   }
   lines.push(proofCount === 0 ? "⚠️ Result Proofが未提出" : `Result Proof: ${proofCount}枚`);

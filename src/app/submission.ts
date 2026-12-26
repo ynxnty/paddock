@@ -11,7 +11,6 @@ import {
   listParticipants,
   markSessionCompleted,
   type PaddockDatabase,
-  type SessionRecord,
   saveApproval,
   saveFinalResult,
   saveSeasonRating,
@@ -29,6 +28,7 @@ import {
   rankFinalStandings,
   rateStandings,
   reviseResult,
+  type SubmissionStatus,
   tallyApprovals,
   tallyVotes,
   type VoteTally,
@@ -77,8 +77,8 @@ export function declareRank(
     if (!Number.isInteger(rank) || rank < 1 || rank > participants.length) {
       return { outcome: "invalid" };
     }
-    const changed = saveResult(action, actor.playerId, { declaredRank: rank, isDnf: false });
-    return { outcome: changed ? "declared" : "unchanged" };
+    const status = saveResult(action, actor.playerId, { declaredRank: rank, isDnf: false });
+    return { outcome: status === null ? "unchanged" : "declared" };
   });
 }
 
@@ -109,9 +109,8 @@ export function proposeDnf(
         return { outcome: supports ? "recorded" : "withdrawn", ...tally };
       }
     }
-    saveResult(action, targetPlayerId, { declaredRank: null, isDnf: true });
-    const disputed = findSession(db, sessionId)?.state === "DISPUTED";
-    return { outcome: disputed ? "disputed" : "marked" };
+    const status = saveResult(action, targetPlayerId, { declaredRank: null, isDnf: true });
+    return { outcome: status === "too_many_dnfs" ? "disputed" : "marked" };
   });
 }
 
@@ -154,7 +153,7 @@ export function approveResults(
   now: number = Date.now(),
 ): ApproveResultsResult {
   return act(handle, sessionId, discordUserId, ["SUBMITTING"], now, (action) => {
-    const { db, session, participants, actor } = action;
+    const { db, participants, actor } = action;
     if (actor.isDnf) {
       return { outcome: "is_dnf" };
     }
@@ -168,7 +167,7 @@ export function approveResults(
     saveApproval(db, sessionId, actor.playerId, now);
     const table = listParticipants(db, sessionId);
     if (assessSubmission(table, proofCount) === "approved") {
-      completeSession(db, session, now);
+      completeSession(db, sessionId, now);
       return { outcome: "completed" };
     }
     refreshMessage(db, sessionId, now);
@@ -178,13 +177,14 @@ export function approveResults(
 
 /**
  * Settles the Session with its saved table: ratings, wins, and a Penalty Level for every DNF. Call
- * inside the transaction that checked the current state, so that it can only ever happen once.
+ * inside a transaction. Throws unless results are still open, so that it can only happen once.
  */
-export function completeSession(
-  db: PaddockDatabase,
-  { id, seasonId }: Pick<SessionRecord, "id" | "seasonId">,
-  now: number,
-): void {
+export function completeSession(db: PaddockDatabase, id: number, now: number): void {
+  const session = findSession(db, id);
+  if (session?.state !== "SUBMITTING" && session?.state !== "DISPUTED") {
+    throw new Error(`Session ${id} cannot be completed from ${session?.state}`);
+  }
+  const { seasonId } = session;
   const standings = rankFinalStandings(listParticipants(db, id)).map((entry) => {
     const rating = findSeasonRating(db, entry.playerId, seasonId);
     if (rating === undefined) {
@@ -211,17 +211,22 @@ export function completeSession(
   enterState(db, id, "COMPLETED", now + COMPLETED_THREAD_GRACE_MS, now);
 }
 
-/** Saves one Player's result and voids all approvals. Returns false if nothing changed. */
-function saveResult(action: Action, playerId: number, result: DeclaredResult): boolean {
+/** Saves one Player's result and voids all approvals. Null if nothing changed. */
+function saveResult(
+  action: Action,
+  playerId: number,
+  result: DeclaredResult,
+): SubmissionStatus | null {
   const { db, session, participants, now } = action;
   const table = reviseResult(participants, playerId, result);
   if (table === null) {
-    return false;
+    return null;
   }
   saveSubmissionTable(db, session.id, table);
   // Otherwise a single further vote could undo what the Player declares.
   clearDnfVotes(db, session.id, playerId);
-  switch (assessSubmission(table, countProofs(db, session.id))) {
+  const status = assessSubmission(table, countProofs(db, session.id));
+  switch (status) {
     case "too_many_dnfs":
       disputeSession(db, session, "完走者が承認に必要な人数を下回った", now);
       break;
@@ -231,7 +236,7 @@ function saveResult(action: Action, playerId: number, result: DeclaredResult): b
     default:
       refreshMessage(db, session.id, now);
   }
-  return true;
+  return status;
 }
 
 /** Everyone has to look at the table once more, including those who approved an earlier one. */

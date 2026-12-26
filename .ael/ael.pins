@@ -344,7 +344,7 @@
         },
         "src::app::submission::completeSession": {
           "file": "src/app/submission.ts",
-          "signature_hash": "8b003e848a973d148b45f425f5560df5489d53255937c99bbc787596361f6cc7"
+          "signature_hash": "974a71a031375263334163d6d242337ec918b314212285b39fa7a40ea6480db3"
         }
       },
       "verifier_symbols": {
@@ -950,7 +950,7 @@
         },
         "tests::app::submission.test::submission::archives_every_result_proof_with_its_session_even_after_an_outage": {
           "file": "tests/app/submission.test.ts",
-          "body_hash": "0946b4ca668175edc6ef7af20a123b6d1399fbb1323c9ab908d4854d6debd85e"
+          "body_hash": "e0cd932e77e957144b5af2a9e348a41b5f1a843f0c1249eb678130c7378c82f2"
         },
         "tests::discord::gateway.test::discord_gateway::uploads_its_own_copy_of_a_result_proof_and_retries_when_the_image_is_unavailable": {
           "file": "tests/discord/gateway.test.ts",
@@ -1086,7 +1086,7 @@
         },
         "tests::discord::sessionThread.test::session_thread::shows_the_result_table_with_warnings_and_opens_approval_once_they_are_gone": {
           "file": "tests/discord/sessionThread.test.ts",
-          "body_hash": "e997d4d2f56c2a81217d8286262a380b949e84f724d6cb4eafc9cf80a4e6bd24"
+          "body_hash": "1cc6515932dca8f75f6bbf3877eee052dfa03d70f9949b426373f706d8080143"
         },
         "tests::discord::sessionThread.test::session_thread::shows_the_votes_the_host_and_then_the_room": {
           "file": "tests/discord/sessionThread.test.ts",

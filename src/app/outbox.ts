@@ -166,6 +166,9 @@ function syncTarget(effect: DiscordEffect): string | undefined {
       return `panel:${effect.panelKey}`;
     case "sync_session_thread":
       return `session:${effect.sessionId}`;
+    case "archive_proof":
+      // Downloads can be slow, and must not hold up the notices to Players and Staff.
+      return `proof:${effect.proofId}`;
     case "sync_record_holder_role":
       return `role:${effect.courseId}`;
     default:

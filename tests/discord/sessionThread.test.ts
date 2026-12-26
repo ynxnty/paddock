@@ -36,6 +36,8 @@ const VIEW: SessionView = {
   },
   submission: {
     proofCount: 0,
+    latestProofUrl: null,
+    undeclaredPlayerIds: [],
     duplicateRanks: [],
     missingRanks: [1, 2],
     isApprovable: false,
@@ -218,6 +220,7 @@ describe("session_thread", () => {
 
   it("shows_the_result_table_with_warnings_and_opens_approval_once_they_are_gone", () => {
     const open = submitting([{ declaredRank: 2 }, { declaredRank: 2 }, {}, { isDnf: true }], {
+      undeclaredPlayerIds: [3],
       duplicateRanks: [2],
       missingRanks: [1, 3],
     });
@@ -239,12 +242,14 @@ describe("session_thread", () => {
 
     const ready = submitting([{ declaredRank: 2, approved: true }, { declaredRank: 1 }], {
       proofCount: 1,
+      latestProofUrl: "https://cdn.discordapp.com/result.png",
       missingRanks: [],
       isApprovable: true,
       approval: { count: 1, needed: 2 },
     });
     expect(ready.embed).toMatch(/1位\*\* <@2>.*2位\*\* <@1> 👑 ✅/);
     expect(ready.embed).not.toContain("⚠️");
+    expect(ready.embed).toContain("https://cdn.discordapp.com/result.png");
     expect(ready.menus[2]).toMatchObject({ disabled: false, label: "結果を承認（1 / 2）" });
   });
 

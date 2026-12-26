@@ -14,7 +14,7 @@ import { type PanelMessage, renderPanel } from "./panels.js";
 import { renderSessionMessage, type SessionMessage } from "./sessionMessage.js";
 import { renderTaReview } from "./timeAttack.js";
 
-const DOWNLOAD_TIMEOUT_MS = 30_000;
+const DOWNLOAD_TIMEOUT_MS = 10_000;
 
 /** The bot opened the thread itself, so missing access can only be about the invited user. */
 const UNINVITABLE_CODES = [

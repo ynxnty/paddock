@@ -43,6 +43,8 @@ export interface SessionView {
 /** How far the result table is from being approved. */
 export interface SubmissionView {
   proofCount: number;
+  latestProofUrl: string | null;
+  undeclaredPlayerIds: number[];
   duplicateRanks: number[];
   missingRanks: number[];
   /** The table is complete and has a Result Proof. */

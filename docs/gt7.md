@@ -146,7 +146,7 @@ courses:
 #### `SUBMITTING` の厳密ルールと不変条件
 * **`REQ-SESSION-02` 衝突許容の自己申告**：順位選択は先取りロックを行わず自由に選択・修正可能とし、現在の申告状況 Embed に重複順位・未入力者を警告表示する。
 * **`REQ-SESSION-03` DNF 代理指定と解除**：無応答・途中切断者の **DNF** 代理指定は「**Host** の即時指定」または「参加者の過半数（`floor(N/2)+1`）の投票」で反映する。`N` は **Host** と対象者を含む全参加者数とする。本人が自分を指定した場合も即時に反映する。確定前に本人自身が順位を申告し直した場合は **DNF** 指定を上書き解除する。
-* **`REQ-SESSION-04` Result Proof 提出と永続アーカイブ**：`/session proof` で画像（PNG / JPEG / WebP・10MB以下、MIMEと拡張子の両方を検証）を提出する。受理した画像はスレッド内の全員に表示する。提出時（または `COMPLETED` 時）に Bot は画像を `PROOF_ARCHIVE_CHANNEL_ID` へセッションID付きで転載し、スレッド自動削除後も証跡を永続化する。
+* **`REQ-SESSION-04` Result Proof 提出と永続アーカイブ**：`/session proof` で画像（PNG / JPEG / WebP・10MB以下、MIMEと拡張子の両方を検証）を提出する。受理した画像はスレッド内の全員に表示し、最新の1枚を申告表 Embed にも載せる。提出時（または `COMPLETED` 時）に Bot は画像を `PROOF_ARCHIVE_CHANNEL_ID` へセッションID付きで転載し、スレッド自動削除後も証跡を永続化する。
 * **`INV-SESSION-02` 結果確定バリデーション**：全N名分の順位または **DNF** が揃い、完走者の順位に重複・欠番（`1..K` の連番）がなく、かつ **Result Proof** が1枚以上登録されている状態でのみ **Submission Approval** の押下および完了を許可する。
 * **`INV-SESSION-03` 変更時の全承認リセット**：順位申告または **DNF** 状態が1件でも変更された瞬間、既存の **Submission Approval** は全員分 0 件にリセットする。
 * **`INV-SESSION-04` DNF 者の承認制限と大量 DNF 時のエスカレーション**：**DNF** 状態の **Player** は **Submission Approval** を行えない。また、**DNF** が半数以上となり有効完走者が定足数（`floor(N/2)+1`）未満となった場合は、その時点で自動確定せず **`DISPUTED`** へ遷移させて **Staff** の確認を求める。
