@@ -14,7 +14,8 @@
       "!coverage",
       "!drizzle",
       "!skills-lock.json",
-      "!.agents"
+      "!.agents",
+      "!.claude/skills"
     ]
   },
   "formatter": {

@@ -8,4 +8,4 @@ Gran Turismo 7 (GT7) unofficial rating match platform built as a Discord Bot.
 
 ## Agent Skills Setup
 
-This repository is configured with [mattpocock/skills](https://github.com/mattpocock/skills) under `.agents/skills/` and agent docs under `docs/agents/`.
+This repository is configured with [mattpocock/skills](https://github.com/mattpocock/skills) under `.agents/skills/` (symlinked from `.claude/skills/` so Claude Code loads them) and agent docs under `docs/agents/`.
