@@ -122,6 +122,32 @@ impl.Bind(ref.component("domain").operation("apply_penalty_and_decay")) {
     ]
 }
 
+impl.Bind(ref.component("app").operation("submit_and_adjudicate_report")) {
+    code = [
+        impl.symbol("submitReport", "src/app/reports.ts"),
+        impl.symbol("reviewReport", "src/app/reports.ts"),
+        impl.symbol("recordWarning", "src/app/penalties.ts"),
+        impl.symbol("renderReportReview", "src/discord/report.ts"),
+    ]
+    verified_by = [
+        impl.symbol("report_video_url::accepts_web_links_of_any_site_and_rejects_anything_else"),
+        impl.symbol("report_video_url::rejects_a_link_too_long_to_show_to_staff"),
+        impl.symbol("session_reports::sends_an_accepted_report_to_staff_and_tells_nobody_else"),
+        impl.symbol("session_reports::raises_the_penalty_level_for_malicious_driving_without_touching_mmr"),
+        impl.symbol("session_reports::only_warns_about_unclean_driving_and_keeps_the_decay_interval"),
+        impl.symbol("session_reports::settles_overdue_decay_before_recording_a_warning"),
+        impl.symbol("session_reports::keeps_a_rejected_report_without_any_penalty_or_notice"),
+        impl.symbol("session_reports::applies_only_the_first_of_two_verdicts"),
+        impl.symbol("discord_gateway::posts_a_report_to_the_report_channel"),
+        impl.symbol("report_submit_command::passes_the_input_on_and_confirms_only_to_the_reporter"),
+        impl.symbol("report_submit_command::explains_each_refusal"),
+        impl.symbol("report_review::shows_staff_the_evidence_with_buttons_only_while_pending"),
+        impl.symbol("report_review::says_what_an_approval_does_for_each_category"),
+        impl.symbol("report_review::passes_the_verdict_on_and_replaces_the_buttons_with_the_result"),
+        impl.symbol("report_review::refreshes_the_message_and_tells_staff_when_someone_else_reviewed_first"),
+    ]
+}
+
 impl.Bind(ref.component("app").operation("record_violation")) {
     code = [impl.symbol("recordViolation", "src/app/penalties.ts")]
     verified_by = [
@@ -157,7 +183,14 @@ impl.Bind(ref.component("discord").operation("deliver_player_notice")) {
 }
 
 impl.Bind(ref.invariant("inv_mod_01")) {
-    unverified = [impl.Gap { reason = "Pending Report eligibility validation implementation and Vitest verifier" }]
+    verified_by = [
+        impl.symbol("report_eligibility::accepts_a_report_until_exactly_48_hours_after_completion"),
+        impl.symbol("report_eligibility::accepts_only_two_different_participants_and_no_duplicate"),
+        impl.symbol("session_reports::rejects_outsiders_self_reports_and_targets_outside_the_session"),
+        impl.symbol("session_reports::rejects_reports_later_than_48_hours_after_completion"),
+        impl.symbol("session_reports::accepts_reports_only_about_completed_sessions"),
+        impl.symbol("session_reports::rejects_a_repeated_report_of_the_same_target_in_the_same_session"),
+    ]
 }
 
 impl.Bind(ref.invariant("inv_mod_02")) {

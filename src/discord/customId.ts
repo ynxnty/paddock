@@ -46,3 +46,12 @@ export function decodeCustomId(raw: string): ParsedCustomId | null {
     ...(arg !== undefined ? { arg } : {}),
   };
 }
+
+/** The database ID of the record that the component is about. */
+export function readRecordId({ id }: ParsedCustomId): number {
+  const recordId = Number(id);
+  if (!Number.isSafeInteger(recordId)) {
+    throw new Error(`Invalid ID in customId: ${id}`);
+  }
+  return recordId;
+}

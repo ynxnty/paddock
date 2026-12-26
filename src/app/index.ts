@@ -45,6 +45,14 @@ export type {
   SessionViewParticipant,
   SubmissionView,
 } from "./ports.js";
+export {
+  type ReportEntry,
+  type ReportReview,
+  type ReviewReportResult,
+  reviewReport,
+  type SubmitReportResult,
+  submitReport,
+} from "./reports.js";
 export { advanceMapRotation, type RotationReport, runRotationAction } from "./rotation.js";
 export type { ParticipationDenial } from "./sessionActions.js";
 export {

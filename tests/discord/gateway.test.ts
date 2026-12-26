@@ -167,6 +167,22 @@ describe("discord_gateway", () => {
     expect(JSON.stringify(sentMessages)).toContain("ta:approve:7");
   });
 
+  it("posts_a_report_to_the_report_channel", async () => {
+    await gateway().requestReportReview({
+      id: 7,
+      sessionId: 3,
+      category: "malicious",
+      videoUrl: "https://youtu.be/dQw4w9WgXcQ",
+      status: "PENDING",
+      createdAt: 0,
+      reviewedByDiscordId: null,
+      reporter: { playerId: 1, discordUserId: "42", ign: "Alice" },
+      target: { playerId: 2, discordUserId: "43", ign: "Bob" },
+    });
+    expect(sent).toEqual([VALID_ENV.REPORT_CHANNEL_ID]);
+    expect(JSON.stringify(sentMessages)).toContain("report:approve:7");
+  });
+
   it("uploads_its_own_copy_of_a_result_proof_and_retries_when_the_image_is_unavailable", async () => {
     const proof = {
       id: 3,

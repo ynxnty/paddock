@@ -6,7 +6,7 @@ import {
   time,
 } from "discord.js";
 import type { PlayerStatus, RegisterPlayerResult, UpdateIgnResult } from "../app/index.js";
-import { IGN_MAX_LENGTH } from "../domain/index.js";
+import { formatPlayerId, IGN_MAX_LENGTH } from "../domain/index.js";
 import { type CommandHandler, respondEphemeral } from "./router.js";
 
 const STATUS_COLOR = 0x1f6feb;
@@ -104,6 +104,15 @@ function serverDisplayName(
     return user.displayName;
   }
   return "displayName" in member ? member.displayName : (member.nick ?? user.displayName);
+}
+
+/** Identifies a Player to Staff by IGN, Player ID, and mention. */
+export function describePlayer(player: {
+  ign: string;
+  playerId: number;
+  discordUserId: string;
+}): string {
+  return `${escapeUserText(player.ign)}（${formatPlayerId(player.playerId)}） <@${player.discordUserId}>`;
 }
 
 export function escapeUserText(text: string): string {

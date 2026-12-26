@@ -179,7 +179,9 @@ courses:
 * **`REQ-MOD-02` 悪質妨害・不注意接触の通報（`/report submit`）**：**Session** 完了から **48時間以内** に、**当該 Session の参加者本人** が **同 Session の他参加者** を対象として、カテゴリ（`malicious`：悪質妨害 / `unclean`：意図しない不注意接触）および証拠動画 URL を添えて `REPORT_CHANNEL_ID` へ通報できる。
   * **Staff** が `malicious` を承認した場合：対象の **Penalty Level** を 1 加算する。
   * **Staff** が `unclean` を承認した場合：**Penalty Level** には加算せず、警告記録（Warning）のみ保存して対象へ通知する。
-  * **却下**した場合：記録のみ残しペナルティは付与しない。
+  * **却下**した場合：記録のみ残しペナルティは付与しない。対象にも通知しない。
+  * 証拠動画 URL は `http` / `https` のリンク（1024文字以内）であればサイトを問わない。
+  * `unclean` の警告は30日減衰の起点を変えない。対象への通知に通報者の情報は含めない。
 * **`REQ-MOD-03` 段階的ペナルティテーブル**：
   1. **Penalty Level 1**：警告通知（**Queue Restriction** なし）
   2. **Penalty Level 2**：**Queue Restriction** 24時間
@@ -243,7 +245,7 @@ courses:
 | `reports` | `id`, `session_id`, `reporter_player_id`, `target_player_id`, `category` (`malicious` / `unclean`), `video_url`, `status` (`PENDING` / `APPROVED` / `REJECTED`), `reviewed_by_discord_id`, `created_at` |
 | `penalty_events` | `id`, `player_id`, `source` (`dnf` / `room_timeout` / `report_malicious` / `report_unclean` / `decay` / `admin`), `delta`, `level_after`, `reason`, `created_at` |
 | `persistent_messages` | `key`（`queue` / `rotation` / `ta_ranking` / `session:<sessionId>`）, `channel_id`, `message_id`, `updated_at` |
-| `pending_effects` | `id`, `type`（`delete_thread` / `sync_session_thread` / `request_ta_review` / `sync_record_holder_role` / `update_embed` / `archive_proof` / `notify_user` / `notify_admin_log` / `notify_staff`）, `payload_json`, `attempts`, `next_retry_at`, `completed_at` |
+| `pending_effects` | `id`, `type`（`delete_thread` / `sync_session_thread` / `request_ta_review` / `request_report_review` / `sync_record_holder_role` / `update_embed` / `archive_proof` / `notify_user` / `notify_admin_log` / `notify_staff`）, `payload_json`, `attempts`, `next_retry_at`, `completed_at` |
 
 ---
 

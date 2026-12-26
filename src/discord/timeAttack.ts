@@ -1,8 +1,7 @@
 import {
-  ActionRowBuilder,
-  ButtonBuilder,
+  type ActionRowBuilder,
+  type ButtonBuilder,
   type ButtonInteraction,
-  ButtonStyle,
   EmbedBuilder,
   LabelBuilder,
   ModalBuilder,
@@ -22,15 +21,11 @@ import type {
   TimeAttackReview,
   TimeAttackRevocation,
 } from "../app/index.js";
-import {
-  formatLapTime,
-  formatPlayerId,
-  type TaSubmission,
-  type TaSubmissionStatus,
-} from "../domain/index.js";
+import { formatLapTime, type TaSubmission, type TaSubmissionStatus } from "../domain/index.js";
 import { REASON_MAX_LENGTH } from "./commands.js";
-import { encodeCustomId, type ParsedCustomId } from "./customId.js";
-import { escapeUserText, NOT_REGISTERED } from "./players.js";
+import { encodeCustomId, readRecordId } from "./customId.js";
+import { describePlayer, escapeUserText, NOT_REGISTERED } from "./players.js";
+import { REVIEW_STATUS_STYLES, reviewButtons } from "./review.js";
 import {
   type AutocompleteHandler,
   type CommandHandler,
@@ -43,9 +38,7 @@ const REASON_FIELD = "reason";
 const NOT_FOUND = "対象のタイムアタック記録が見つかりません。";
 
 const STATUS_STYLES: Record<TaSubmissionStatus, { label: string; color: number }> = {
-  PENDING: { label: "承認待ち", color: 0xd29922 },
-  APPROVED: { label: "承認済み", color: 0x238636 },
-  REJECTED: { label: "却下", color: 0xda3633 },
+  ...REVIEW_STATUS_STYLES,
   REVOKED: { label: "取消済み", color: 0x6e7681 },
 };
 
@@ -77,7 +70,7 @@ export function createCourseAutocompleteHandler(
 export function createTaApproveHandler(review: Review): ComponentHandler<ButtonInteraction> {
   return async (interaction, customId) => {
     const result = review({
-      submissionId: readSubmissionId(customId),
+      submissionId: readRecordId(customId),
       staffDiscordId: interaction.user.id,
       decision: { status: "APPROVED" },
     });
@@ -87,7 +80,7 @@ export function createTaApproveHandler(review: Review): ComponentHandler<ButtonI
 
 export function createTaRejectHandler(): ComponentHandler<ButtonInteraction> {
   return async (interaction, customId) => {
-    const submissionId = readSubmissionId(customId);
+    const submissionId = readRecordId(customId);
     const reason = new TextInputBuilder()
       .setCustomId(REASON_FIELD)
       .setStyle(TextInputStyle.Paragraph)
@@ -95,7 +88,9 @@ export function createTaRejectHandler(): ComponentHandler<ButtonInteraction> {
       .setRequired(true);
     await interaction.showModal(
       new ModalBuilder()
-        .setCustomId(taCustomId("reject_modal", submissionId))
+        .setCustomId(
+          encodeCustomId({ domain: "ta", action: "reject_modal", id: String(submissionId) }),
+        )
         .setTitle(`タイムアタック記録 #${submissionId} の却下`)
         .addLabelComponents(
           new LabelBuilder()
@@ -119,7 +114,7 @@ export function createTaRejectModalHandler(
       return;
     }
     const result = review({
-      submissionId: readSubmissionId(customId),
+      submissionId: readRecordId(customId),
       staffDiscordId: interaction.user.id,
       decision: { status: "REJECTED", reason },
     });
@@ -155,7 +150,7 @@ export function renderTaReview(submission: TaSubmission): {
       { name: "タイム", value: formatLapTime(submission.timeMs), inline: true },
       {
         name: "Player",
-        value: `${escapeUserText(submission.ign)}（${formatPlayerId(submission.playerId)}） <@${submission.discordUserId}>`,
+        value: describePlayer(submission),
       },
       { name: "動画", value: submission.videoUrl },
       {
@@ -171,21 +166,8 @@ export function renderTaReview(submission: TaSubmission): {
   }
   return {
     embeds: [embed],
-    components: submission.status === "PENDING" ? [reviewButtons(submission.id)] : [],
+    components: submission.status === "PENDING" ? [reviewButtons("ta", submission.id)] : [],
   };
-}
-
-function reviewButtons(submissionId: number): ActionRowBuilder<ButtonBuilder> {
-  return new ActionRowBuilder<ButtonBuilder>().addComponents(
-    new ButtonBuilder()
-      .setCustomId(taCustomId("approve", submissionId))
-      .setLabel("承認")
-      .setStyle(ButtonStyle.Success),
-    new ButtonBuilder()
-      .setCustomId(taCustomId("reject", submissionId))
-      .setLabel("却下")
-      .setStyle(ButtonStyle.Danger),
-  );
 }
 
 async function showReviewResult(
@@ -234,16 +216,4 @@ function revokeMessage(submissionId: number, result: RevokeTimeAttackResult): st
     case "not_found":
       return NOT_FOUND;
   }
-}
-
-function taCustomId(action: "approve" | "reject" | "reject_modal", submissionId: number): string {
-  return encodeCustomId({ domain: "ta", action, id: String(submissionId) });
-}
-
-function readSubmissionId({ id }: ParsedCustomId): number {
-  const submissionId = Number(id);
-  if (!Number.isSafeInteger(submissionId)) {
-    throw new Error(`Invalid submission ID: ${id}`);
-  }
-  return submissionId;
 }

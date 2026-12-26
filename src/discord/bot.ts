@@ -11,6 +11,7 @@ import {
 import type { DiscordGateway } from "../app/index.js";
 import type { EnvConfig } from "../config/index.js";
 import { type PanelMessage, renderPanel } from "./panels.js";
+import { renderReportReview } from "./report.js";
 import { renderSessionMessage, type SessionMessage } from "./sessionMessage.js";
 import { renderTaReview } from "./timeAttack.js";
 
@@ -186,6 +187,10 @@ export function createDiscordGateway(client: Client, env: EnvConfig): DiscordGat
     async requestTaReview(submission) {
       const channel = await fetchSendableChannel(env.TA_APPROVAL_CHANNEL_ID);
       await channel.send(renderTaReview(submission));
+    },
+    async requestReportReview(report) {
+      const channel = await fetchSendableChannel(env.REPORT_CHANNEL_ID);
+      await channel.send(renderReportReview(report));
     },
     async notifyAdminLog(content) {
       const channel = await fetchSendableChannel(env.ADMIN_LOG_CHANNEL_ID);

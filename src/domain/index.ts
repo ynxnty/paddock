@@ -36,6 +36,13 @@ export {
   type Skill,
 } from "./rating.js";
 export {
+  findReportObstacle,
+  normalizeVideoUrl,
+  type Report,
+  type ReportObstacle,
+  type ReportParty,
+} from "./report.js";
+export {
   drawRotationCourses,
   type RotationAction,
   type RotationSlot,
@@ -93,6 +100,8 @@ export {
   parsePlayerId,
   REPORT_CATEGORIES,
   type ReportCategory,
+  type ReportStatus,
+  type ReportVerdict,
   SESSION_STATES,
   type SessionState,
   TA_SUBMISSION_STATUSES,
