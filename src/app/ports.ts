@@ -15,11 +15,8 @@ export type PanelView =
  */
 export interface DiscordGateway {
   deleteThread(threadId: string): Promise<void>;
-  syncCourseRecordHolderRole(
-    roleId: string,
-    newHolderDiscordId: string | null,
-    previousHolderDiscordId: string | null,
-  ): Promise<void>;
+  /** Leaves the role on the given member only, or on nobody when null. */
+  syncRecordHolderRole(roleId: string, holderDiscordId: string | null): Promise<void>;
   notifyUserOrFallback(discordUserId: string, content: string): Promise<void>;
   notifyAdminLog(content: string): Promise<void>;
   /** Edits the existing message, or posts a new one if it is null or deleted. Returns its ID. */

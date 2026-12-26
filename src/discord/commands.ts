@@ -93,7 +93,7 @@ export function buildCommandPayloads(): RESTPostAPIChatInputApplicationCommandsJ
       .addSubcommand((sub) =>
         sub
           .setName("submit")
-          .setDescription("タイム記録をStaffの承認へ提出します")
+          .setDescription("Time Attack RecordをStaffの承認へ提出します")
           .addStringOption((option) =>
             option.setName("course").setDescription("対象コース").setRequired(true),
           )
@@ -207,11 +207,11 @@ export function buildCommandPayloads(): RESTPostAPIChatInputApplicationCommandsJ
       .addSubcommand((sub) =>
         sub
           .setName("ta-revoke")
-          .setDescription("承認済みのタイム記録を取り消します")
+          .setDescription("承認済みのTime Attack Recordを取り消します")
           .addIntegerOption((option) =>
             option
               .setName("record_id")
-              .setDescription("対象の記録ID")
+              .setDescription("対象のTime Attack Record ID")
               .setMinValue(1)
               .setRequired(true),
           )

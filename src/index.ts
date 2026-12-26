@@ -36,12 +36,18 @@ export async function bootstrap(): Promise<void> {
   });
 
   process.on("unhandledRejection", (reason) => void errors.report("Unhandled rejection", reason));
-  process.on("uncaughtException", (error) => {
-    // Process state is unreliable from here on, so exit and let the supervisor restart the bot.
+  // The bot cannot continue after these, so exit and let the supervisor restart it.
+  const exitAfterReport = (context: string, error: unknown): void => {
     setTimeout(() => process.exit(1), FATAL_REPORT_TIMEOUT_MS);
-    void errors.report("Uncaught exception", error).finally(() => process.exit(1));
-  });
+    void errors.report(context, error).finally(() => process.exit(1));
+  };
+  process.on("uncaughtException", (error) => exitAfterReport("Uncaught exception", error));
   client.on("error", (error) => void errors.report("Discord client", error));
+  client.on("shardError", (error) => void errors.report("Discord connection", error));
+  // Emitted only for closes that discord.js does not reconnect from.
+  client.on("shardDisconnect", ({ code }) =>
+    exitAfterReport("Discord connection closed", new Error(`Close code ${code}`)),
+  );
 
   const panels = new PanelPublisher({
     dbHandle,
@@ -57,14 +63,31 @@ export async function bootstrap(): Promise<void> {
     dbHandle,
     gateway,
     panels,
-    onEffectStuck: (effect, error) =>
-      void errors.report(`Discord side effect keeps failing: ${effect.type}`, error),
+    onEffectFailure: ({ effectId, effect, attempts, needsAttention }, error) => {
+      if (needsAttention) {
+        void errors.report(`Discord side effect keeps failing: ${effect.type} #${effectId}`, error);
+      } else {
+        logger.warn({ err: error, effectId, type: effect.type, attempts }, "Side effect failed");
+      }
+    },
   });
 
+  let commandsRegistered = false;
   const worker = new PollingWorker({
     intervalMs: env.POLL_INTERVAL_SECONDS * 1000,
     // Tasks that change state go before the outbox, so their side effects run in the same tick.
-    tasks: [{ name: "outbox", run: () => outbox.processDue() }],
+    tasks: [
+      {
+        name: "command registration",
+        run: async () => {
+          if (!commandsRegistered) {
+            await registerCommands(client.rest, env);
+            commandsRegistered = true;
+          }
+        },
+      },
+      { name: "outbox", run: () => outbox.processDue() },
+    ],
     onTaskError: (name, error) => void errors.report(`Polling worker: ${name}`, error),
   });
 
@@ -79,11 +102,7 @@ export async function bootstrap(): Promise<void> {
 
   client.once("clientReady", async (readyClient) => {
     logger.info({ user: readyClient.user.tag }, "Paddock Discord bot ready");
-    try {
-      await registerCommands(readyClient.rest, env);
-    } catch (error) {
-      await errors.report("Slash command registration", error);
-    }
+    outbox.recover();
     await worker.runOnce();
     worker.start();
   });

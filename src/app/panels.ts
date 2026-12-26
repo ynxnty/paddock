@@ -19,19 +19,10 @@ export interface PanelPublisherOptions {
 }
 
 export class PanelPublisher {
-  private readonly lastPublish = new Map<PanelKey, Promise<void>>();
-
   constructor(private readonly options: PanelPublisherOptions) {}
 
-  /** Publishes to one panel run in sequence; otherwise two first-time publishes would both post. */
-  publish(key: PanelKey): Promise<void> {
-    const previous = this.lastPublish.get(key) ?? Promise.resolve();
-    const current = previous.catch(() => {}).then(() => this.publishNow(key));
-    this.lastPublish.set(key, current);
-    return current;
-  }
-
-  private async publishNow(key: PanelKey): Promise<void> {
+  /** Call through the Outbox, which keeps publishes of the same panel from overlapping. */
+  async publish(key: PanelKey): Promise<void> {
     const { dbHandle, gateway } = this.options;
     const channelId = this.options.channelIds[key];
     const stored = findPersistentMessage(dbHandle.db, key);

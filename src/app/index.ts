@@ -1,5 +1,5 @@
 export { ErrorReporter, type ErrorReporterOptions } from "./errorReporter.js";
-export { Outbox, type OutboxOptions } from "./outbox.js";
+export { type EffectFailure, Outbox, type OutboxOptions } from "./outbox.js";
 export { PanelPublisher, type PanelPublisherOptions, setupPanels } from "./panels.js";
 export type { DiscordGateway, PanelCourse, PanelView } from "./ports.js";
 export { initializeDatabase } from "./startup.js";

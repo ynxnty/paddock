@@ -45,7 +45,10 @@ export function listDueEffectIds(db: PaddockDatabase, now: number): number[] {
 }
 
 export function completeEffect(db: PaddockDatabase, id: number, now: number): void {
-  db.update(pendingEffects).set({ completedAt: now }).where(eq(pendingEffects.id, id)).run();
+  db.update(pendingEffects)
+    .set({ completedAt: now })
+    .where(and(eq(pendingEffects.id, id), isNull(pendingEffects.completedAt)))
+    .run();
 }
 
 export function rescheduleEffect(
@@ -54,5 +57,16 @@ export function rescheduleEffect(
   attempts: number,
   nextRetryAt: number,
 ): void {
-  db.update(pendingEffects).set({ attempts, nextRetryAt }).where(eq(pendingEffects.id, id)).run();
+  db.update(pendingEffects)
+    .set({ attempts, nextRetryAt })
+    .where(and(eq(pendingEffects.id, id), isNull(pendingEffects.completedAt)))
+    .run();
+}
+
+/** Cancels the backoff of every incomplete effect. */
+export function makeIncompleteEffectsDue(db: PaddockDatabase, now: number): void {
+  db.update(pendingEffects)
+    .set({ nextRetryAt: now })
+    .where(isNull(pendingEffects.completedAt))
+    .run();
 }

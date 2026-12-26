@@ -427,7 +427,9 @@ impl.Bind(ref.component("app").operation("process_outbox")) {
         impl.symbol("discord_outbox::retries_failed_effects_with_backoff_until_success_after_restart"),
         impl.symbol("discord_outbox::executes_each_completed_effect_only_once"),
         impl.symbol("discord_outbox::continues_with_other_effects_when_one_fails"),
-        impl.symbol("discord_outbox::reports_an_effect_once_when_it_keeps_failing"),
+        impl.symbol("discord_outbox::reports_every_failure_and_flags_every_fifth_for_staff"),
+        impl.symbol("discord_outbox::retries_effects_still_in_backoff_when_recovering_at_startup"),
+        impl.symbol("discord_outbox::syncs_the_current_record_holder_even_when_retries_run_out_of_order"),
     ]
 }
 
@@ -445,6 +447,7 @@ impl.Bind(ref.component("app").operation("report_error")) {
         impl.symbol("error_reporter::sends_context_and_message_to_the_admin_log_within_discord_length_limit"),
         impl.symbol("error_reporter::logs_every_error_but_notifies_a_repeating_one_once_per_ten_minutes"),
         impl.symbol("error_reporter::does_not_throw_when_the_admin_log_is_unreachable"),
+        impl.symbol("error_reporter::notifies_a_repeated_error_again_if_the_first_notification_failed"),
     ]
 }
 

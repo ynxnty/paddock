@@ -46,4 +46,21 @@ describe("error_reporter", () => {
     await expect(reporter.report("tick", new Error("boom"))).resolves.toBeUndefined();
     expect(logged).toEqual(["tick", "Failed to notify the admin log channel"]);
   });
+
+  it("notifies_a_repeated_error_again_if_the_first_notification_failed", async () => {
+    let online = false;
+    const sent: string[] = [];
+    const { reporter } = create(async (content) => {
+      if (!online) {
+        throw new Error("Discord down");
+      }
+      sent.push(content);
+    });
+
+    await reporter.report("tick", new Error("boom"));
+    online = true;
+    await reporter.report("tick", new Error("boom"));
+
+    expect(sent).toHaveLength(1);
+  });
 });

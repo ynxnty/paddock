@@ -23,15 +23,28 @@ describe("discord_gateway", () => {
   let fetchChannel: (id: string) => Promise<unknown>;
   let fetchMember: (id: string) => Promise<unknown>;
 
+  let roleMembers: () => { id: string }[];
+
   const gateway = () => {
     const client = {
       channels: { fetch: (id: string) => fetchChannel(id) },
-      guilds: { fetch: async () => ({ members: { fetch: (id: string) => fetchMember(id) } }) },
+      guilds: {
+        fetch: async () => ({
+          memberCount: 0,
+          members: { cache: { size: 0 }, fetch: (id: string) => fetchMember(id) },
+          roles: {
+            fetch: async () => ({
+              members: { values: () => roleMembers().values() },
+            }),
+          },
+        }),
+      },
     };
     return createDiscordGateway(client as unknown as Client, parseEnv(VALID_ENV));
   };
 
   beforeEach(() => {
+    roleMembers = () => [];
     sent = [];
     edited = [];
     editMessage = async (id) => {
@@ -73,10 +86,26 @@ describe("discord_gateway", () => {
     await expect(gateway().deleteThread("t")).rejects.toThrow();
   });
 
-  it("skips_departed_members_in_role_sync_but_surfaces_other_errors", async () => {
-    await expect(gateway().syncCourseRecordHolderRole("r", "a", "b")).resolves.toBeUndefined();
+  it("moves_the_record_holder_role_from_every_other_member_to_the_holder", async () => {
+    const roleOwners = new Set(["old", "older"]);
+    fetchMember = async (id) => ({ id, roles: { add: async () => void roleOwners.add(id) } });
+    roleMembers = () =>
+      [...roleOwners].map((id) => ({
+        id,
+        roles: { remove: async () => void roleOwners.delete(id) },
+      }));
+
+    await gateway().syncRecordHolderRole("r", "new");
+    expect([...roleOwners]).toEqual(["new"]);
+
+    await gateway().syncRecordHolderRole("r", null);
+    expect([...roleOwners]).toEqual([]);
+  });
+
+  it("skips_a_departed_record_holder_but_surfaces_other_errors", async () => {
+    await expect(gateway().syncRecordHolderRole("r", "gone")).resolves.toBeUndefined();
 
     fetchMember = () => Promise.reject(apiError(0, 503));
-    await expect(gateway().syncCourseRecordHolderRole("r", "a", "b")).rejects.toThrow();
+    await expect(gateway().syncRecordHolderRole("r", "gone")).rejects.toThrow();
   });
 });

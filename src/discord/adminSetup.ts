@@ -1,12 +1,7 @@
 import { MessageFlags } from "discord.js";
 import { PANEL_KEYS, type PanelKey } from "../domain/index.js";
+import { PANEL_TITLES } from "./panels.js";
 import type { CommandHandler } from "./router.js";
-
-const PANEL_LABELS: Record<PanelKey, string> = {
-  queue: "Match Queue",
-  rotation: "Map Rotation",
-  ta_ranking: "タイムアタック ランキング",
-};
 
 export function createAdminSetupHandler(
   setupPanels: () => Promise<Record<PanelKey, boolean>>,
@@ -16,8 +11,8 @@ export function createAdminSetupHandler(
     const results = await setupPanels();
     const lines = PANEL_KEYS.map((key) =>
       results[key]
-        ? `✅ ${PANEL_LABELS[key]}`
-        : `⚠️ ${PANEL_LABELS[key]}: 失敗しました。Botのチャンネル権限を確認してください（自動で再試行します）`,
+        ? `✅ ${PANEL_TITLES[key]}`
+        : `⚠️ ${PANEL_TITLES[key]}: 失敗しました。Botのチャンネル権限を確認してください（自動で再試行します）`,
     );
     await interaction.editReply(["常設パネルの設置結果", ...lines].join("\n"));
   };

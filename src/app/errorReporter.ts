@@ -19,12 +19,14 @@ export class ErrorReporter {
     const detail = (error instanceof Error ? `${error.name}: ${error.message}` : String(error))
       .replaceAll("```", "'''")
       .slice(0, MAX_MESSAGE_LENGTH);
-    if (!this.shouldNotify(`${context}\n${detail}`)) {
+    const signature = `${context}\n${detail}`;
+    if (!this.shouldNotify(signature)) {
       return;
     }
     try {
       await this.options.notify(`⚠️ **${context}**\n\`\`\`\n${detail}\n\`\`\``);
     } catch (notifyError) {
+      this.lastNotifiedAt.delete(signature);
       this.options.log(notifyError, "Failed to notify the admin log channel");
     }
   }

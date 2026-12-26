@@ -18,7 +18,7 @@ export function openInitializedDatabase(): DatabaseHandle {
   return handle;
 }
 
-/** In-memory Discord: panel messages live in a Map so tests can delete them like a moderator would. */
+/** In-memory Discord: panel messages live in a Map so tests can delete them as if removed in Discord. */
 export class FakeDiscord implements DiscordGateway {
   readonly messages = new Map<string, { channelId: string; view: PanelView }>();
   readonly deletedThreads: string[] = [];
@@ -41,13 +41,9 @@ export class FakeDiscord implements DiscordGateway {
     this.deletedThreads.push(threadId);
   }
 
-  async syncCourseRecordHolderRole(
-    roleId: string,
-    newHolderDiscordId: string | null,
-    previousHolderDiscordId: string | null,
-  ): Promise<void> {
+  async syncRecordHolderRole(roleId: string, holderDiscordId: string | null): Promise<void> {
     await this.call();
-    this.roleSyncs.push(`${roleId}:${previousHolderDiscordId}->${newHolderDiscordId}`);
+    this.roleSyncs.push(`${roleId}:${holderDiscordId}`);
   }
 
   async notifyUserOrFallback(discordUserId: string, content: string): Promise<void> {

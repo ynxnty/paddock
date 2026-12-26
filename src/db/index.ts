@@ -6,12 +6,13 @@ export {
 } from "./connection.js";
 export { runMigrations } from "./migrate.js";
 export { syncCourses } from "./repositories/courses.js";
-export { countQueueEntries, findRotationCourses } from "./repositories/panelData.js";
+export { findRotationCourses } from "./repositories/mapRotations.js";
 export {
   completeEffect,
   enqueueEffect,
   findIncompleteEffect,
   listDueEffectIds,
+  makeIncompleteEffectsDue,
   type PendingEffect,
   rescheduleEffect,
 } from "./repositories/pendingEffects.js";
@@ -20,5 +21,7 @@ export {
   type PersistentMessage,
   savePersistentMessage,
 } from "./repositories/persistentMessages.js";
+export { countQueueEntries } from "./repositories/queueEntries.js";
+export { findRecordHolder } from "./repositories/recordHolders.js";
 export { ensureActiveSeason } from "./repositories/seasons.js";
 export * as schema from "./schema.js";

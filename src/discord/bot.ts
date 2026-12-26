@@ -33,18 +33,25 @@ export function createDiscordGateway(client: Client, env: EnvConfig): DiscordGat
         }
       });
     },
-    async syncCourseRecordHolderRole(roleId, newHolderDiscordId, previousHolderDiscordId) {
+    async syncRecordHolderRole(roleId, holderDiscordId) {
       const guild = await client.guilds.fetch(env.DISCORD_GUILD_ID);
-      if (previousHolderDiscordId && previousHolderDiscordId !== newHolderDiscordId) {
-        await ignoreApiError(RESTJSONErrorCodes.UnknownMember, async () => {
-          const member = await guild.members.fetch(previousHolderDiscordId);
-          await member.roles.remove(roleId);
-        });
+      if (guild.members.cache.size < guild.memberCount) {
+        // role.members only lists cached members.
+        await guild.members.fetch();
       }
-      if (newHolderDiscordId) {
+      const role = await guild.roles.fetch(roleId);
+      if (role === null) {
+        throw new Error(`Record Holder role ${roleId} does not exist`);
+      }
+      for (const member of [...role.members.values()]) {
+        if (member.id !== holderDiscordId) {
+          await ignoreApiError(RESTJSONErrorCodes.UnknownMember, () => member.roles.remove(roleId));
+        }
+      }
+      if (holderDiscordId !== null) {
         await ignoreApiError(RESTJSONErrorCodes.UnknownMember, async () => {
-          const member = await guild.members.fetch(newHolderDiscordId);
-          await member.roles.add(roleId);
+          const holder = await guild.members.fetch(holderDiscordId);
+          await holder.roles.add(roleId);
         });
       }
     },

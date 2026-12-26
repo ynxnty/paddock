@@ -18,7 +18,7 @@ describe("persistent_panels", () => {
         channelIds: { queue: queueChannelId, rotation: "rotation-ch", ta_ranking: "ta-ch" },
         sessionPlayerCount: 12,
       }),
-      onEffectStuck: () => {},
+      onEffectFailure: () => {},
       clock: () => now,
     });
     return { outbox, run: () => setupPanels({ dbHandle: handle, outbox }, now) };

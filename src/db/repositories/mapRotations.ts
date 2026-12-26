@@ -1,10 +1,6 @@
-import { count, eq, inArray } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import type { PaddockDatabase } from "../connection.js";
-import { courses, mapRotations, queueEntries } from "../schema.js";
-
-export function countQueueEntries(db: PaddockDatabase): number {
-  return db.select({ value: count() }).from(queueEntries).get()?.value ?? 0;
-}
+import { courses, mapRotations } from "../schema.js";
 
 /** Courses of a Map Rotation slot in their stored order, or null when the slot does not exist yet. */
 export function findRotationCourses(
