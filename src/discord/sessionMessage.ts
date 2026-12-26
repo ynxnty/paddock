@@ -6,7 +6,7 @@ import {
   type MessageActionRowComponentBuilder,
   StringSelectMenuBuilder,
 } from "discord.js";
-import type { PanelCourse, SessionView, SessionViewParticipant } from "../app/index.js";
+import type { MmrChange, PanelCourse, SessionView, SessionViewParticipant } from "../app/index.js";
 import {
   type CancellationReason,
   formatPlayerId,
@@ -156,7 +156,7 @@ function formatResult(view: SessionView, entry: SessionViewParticipant): string 
   return line + notes.join("");
 }
 
-export function formatMmrChange({ before, after }: { before: number; after: number }): string {
+export function formatMmrChange({ before, after }: MmrChange): string {
   const change = after - before;
   return `${before} → ${after}（${change < 0 ? "" : "+"}${change}）`;
 }

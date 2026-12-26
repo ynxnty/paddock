@@ -10,6 +10,7 @@ import {
   type SessionParticipant,
 } from "../db/index.js";
 import { formatPlayerId } from "../domain/index.js";
+import type { MmrChange } from "./ports.js";
 
 const MAX_HISTORY_SESSIONS = 5;
 
@@ -19,12 +20,12 @@ export interface HistoryEntry {
   ign: string;
   /** Null for a DNF. */
   rank: number | null;
-  mmr: { before: number; after: number };
+  mmr: MmrChange;
 }
 
 /** One completed Session in the history of `player`. */
 export interface HistoryPage {
-  player: { id: number; playerId: string; ign: string };
+  player: PlayerIdentity & { playerId: string };
   /** Counted from 0, the latest Session. */
   pageIndex: number;
   pageCount: number;
@@ -92,7 +93,7 @@ function readStandings(db: PaddockDatabase, sessionId: number): HistoryEntry[] {
 function readFinalResult(
   sessionId: number,
   { playerId, finalRank, mmrBefore, mmrAfter }: SessionParticipant,
-): { finalRank: number; mmr: HistoryEntry["mmr"] } {
+): { finalRank: number; mmr: MmrChange } {
   if (finalRank === null || mmrBefore === null || mmrAfter === null) {
     throw new Error(`Completed Session ${sessionId} has no final result for Player ${playerId}`);
   }

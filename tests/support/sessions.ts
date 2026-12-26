@@ -8,10 +8,17 @@ import {
   saveSubmissionTable,
 } from "../../src/db/index.js";
 
+interface SessionResult {
+  /** Discord user IDs in finishing order. */
+  finishers: string[];
+  dnfs?: string[];
+  courseId: string;
+}
+
 /** Runs a Session of registered Players up to its result table. Returns the Session ID. */
 export function startSubmitting(
   { db }: DatabaseHandle,
-  result: { finishers: string[]; dnfs?: string[]; courseId: string },
+  result: SessionResult,
   now: number,
 ): number {
   const playerIds = (discordUserIds: string[] = []) =>
@@ -41,7 +48,7 @@ export function startSubmitting(
 
 export function playSession(
   handle: DatabaseHandle,
-  result: { finishers: string[]; dnfs?: string[]; courseId: string },
+  result: SessionResult,
   completedAt: number,
 ): number {
   const id = startSubmitting(handle, result, completedAt);

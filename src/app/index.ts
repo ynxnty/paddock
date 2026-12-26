@@ -28,6 +28,7 @@ export {
 } from "./players.js";
 export type {
   DiscordGateway,
+  MmrChange,
   PanelCourse,
   PanelView,
   RankedCourse,
