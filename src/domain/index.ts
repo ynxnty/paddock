@@ -2,6 +2,18 @@ export type { DiscordEffect } from "./effects.js";
 export { IGN_MAX_LENGTH, normalizeIgn } from "./ign.js";
 export { PANEL_KEYS, type PanelKey } from "./panels.js";
 export {
+  addPenalty,
+  BAN_LEVEL,
+  decayPenalty,
+  isQueueRestricted,
+  overridePenalty,
+  PENALTY_DECAY_INTERVAL_MS,
+  type PenaltyEventSource,
+  type PenaltyState,
+  toPenaltyLevel,
+  type ViolationSource,
+} from "./penalty.js";
+export {
   calculateMmrFromMu,
   DEFAULT_MU,
   DEFAULT_SIGMA,
@@ -20,6 +32,7 @@ export {
   approvalQuorum,
   formatPlayerId,
   type PenaltyLevel,
+  parsePlayerId,
   REPORT_CATEGORIES,
   type ReportCategory,
   SESSION_STATES,

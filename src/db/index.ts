@@ -14,6 +14,12 @@ export {
   saveRotationWeek,
 } from "./repositories/mapRotations.js";
 export {
+  findPlayerPenalty,
+  listDecayCandidates,
+  type PlayerPenalty,
+  savePenaltyChange,
+} from "./repositories/penalties.js";
+export {
   completeEffect,
   enqueueEffect,
   findIncompleteEffect,
