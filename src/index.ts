@@ -82,7 +82,7 @@ export async function bootstrap(): Promise<void> {
           }
         },
       },
-      { name: "outbox", run: () => outbox.processDue() },
+      { name: "outbox", run: (stopSignal) => outbox.processDue(stopSignal) },
     ],
     onTaskError: (name, error) => void errors.report(`Polling worker: ${name}`, error),
   });

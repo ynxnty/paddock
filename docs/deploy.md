@@ -4,7 +4,7 @@ Debian Server 上の Docker Compose で、Bot と Litestream を常駐させる�
 
 | サービス | 役割 |
 | :--- | :--- |
-| `restore` | 起動のたびに1回実行する。ボリュームに DB がなく、R2 にバックアップがあるときだけ復元する。失敗した場合は Bot を起動しない |
+| `restore` | `docker compose up` のたびに1回実行する。ボリュームに DB がなく、R2 にバックアップがあるときだけ復元する。失敗した場合は Bot を起動しない |
 | `litestream` | SQLite の WAL を Cloudflare R2 へ継続レプリケーションする |
 | `bot` | Discord Bot 本体 |
 
@@ -56,6 +56,8 @@ docker compose run --rm restore ltx -level all /data/paddock.db
 ### サーバーやボリュームを失った場合
 
 新しいサーバーで「初回セットアップ」を行う。`.env.litestream` の値は元のサーバーと同じにする。起動時に `restore` が最新の状態を復元する。
+
+`docker compose logs restore` に `no matching backups found` と出た場合は、復元されずに空の DB で起動している。`R2_PATH` などの値を確認する。
 
 元のサーバーが動いている場合は、先に停止する。2台から同じ `R2_PATH` へ書き込むとバックアップが壊れる。
 

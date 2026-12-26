@@ -74,8 +74,10 @@ wait_for_bot
 echo "== Refuse to start empty while the replica is unreachable"
 compose rm --force --stop bot litestream restore s3
 docker volume rm paddock-verify_data
-if compose up --detach --no-deps restore && [ "$(docker wait "$(compose ps --all --quiet restore)")" = 0 ]; then
-  fail "restore succeeded without a replica"
+if compose up --detach bot; then
+  fail "the containers started without a replica"
 fi
+compose logs restore | grep -q "ListObjectsV2" || fail "restore failed for another reason"
+[ -z "$(compose ps --quiet bot)" ] || fail "the bot is running without its database"
 
 echo "OK"

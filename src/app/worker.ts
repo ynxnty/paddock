@@ -1,7 +1,10 @@
 export interface PollingTask {
   name: string;
-  /** Must be idempotent: it runs on every tick and once more as recovery at startup. */
-  run: () => Promise<void> | void;
+  /**
+   * Must be idempotent: it runs on every tick and once more as recovery at startup.
+   * A long task should end early once `stopSignal` is aborted.
+   */
+  run: (stopSignal: AbortSignal) => Promise<void> | void;
 }
 
 export interface PollingWorkerOptions {
@@ -14,12 +17,12 @@ export interface PollingWorkerOptions {
 export class PollingWorker {
   private timer: NodeJS.Timeout | null = null;
   private currentTick: Promise<void> | null = null;
-  private stopped = false;
+  private readonly stopping = new AbortController();
 
   constructor(private readonly options: PollingWorkerOptions) {}
 
   async runOnce(): Promise<void> {
-    if (this.stopped || this.currentTick !== null) {
+    if (this.stopping.signal.aborted || this.currentTick !== null) {
       return;
     }
     this.currentTick = this.runTasks();
@@ -31,7 +34,7 @@ export class PollingWorker {
   }
 
   start(): void {
-    if (this.stopped || this.timer !== null) {
+    if (this.stopping.signal.aborted || this.timer !== null) {
       return;
     }
     this.timer = setInterval(() => void this.runOnce(), this.options.intervalMs);
@@ -39,7 +42,7 @@ export class PollingWorker {
 
   /** Permanent. Resolves once the running task has finished; the tick's remaining tasks are skipped. */
   async stop(): Promise<void> {
-    this.stopped = true;
+    this.stopping.abort();
     if (this.timer !== null) {
       clearInterval(this.timer);
       this.timer = null;
@@ -48,12 +51,13 @@ export class PollingWorker {
   }
 
   private async runTasks(): Promise<void> {
+    const { signal } = this.stopping;
     for (const task of this.options.tasks) {
-      if (this.stopped) {
+      if (signal.aborted) {
         return;
       }
       try {
-        await task.run();
+        await task.run(signal);
       } catch (error) {
         this.options.onTaskError(task.name, error);
       }

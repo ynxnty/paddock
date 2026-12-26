@@ -90,6 +90,10 @@
           "file": "tests/app/outbox.test.ts",
           "body_hash": "ee0f7765b1874111830468e6af6a4b3fa3314c7c6cb37d201915243f7c1380be"
         },
+        "tests::app::outbox.test::discord_outbox::leaves_the_remaining_effects_for_the_next_start_when_stopped": {
+          "file": "tests/app/outbox.test.ts",
+          "body_hash": "4fa236a170e29f07f9fdd00e557aef066beef2a0d208e9e61357dd6c10a73d91"
+        },
         "tests::app::outbox.test::discord_outbox::reports_every_failure_and_flags_every_fifth_for_staff": {
           "file": "tests/app/outbox.test.ts",
           "body_hash": "2327b49448197d60439f209ed92a3f6bc55cacf75cd46ccbfeeceb78f8ef6279"
@@ -174,7 +178,7 @@
         },
         "tests::app::worker.test::polling_worker::stops_after_the_running_task_and_never_starts_another": {
           "file": "tests/app/worker.test.ts",
-          "body_hash": "3a88c3d0b32e1fe9e5c0a2a322d276f21d7c3cecfb91b811d4237b7814fe2968"
+          "body_hash": "6b4472057990258368272a1c30f0d6d9f9385cd72534617141a82265ec4bc667"
         }
       }
     },

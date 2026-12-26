@@ -370,7 +370,7 @@ ael.Requirement("persistent_panel_setup") {
 
 ael.Requirement("graceful_shutdown") {
     title = "Graceful shutdown"
-    statement = "On SIGTERM or SIGINT, stop the polling worker, disconnect Discord, and close SQLite in that order."
+    statement = "On SIGTERM or SIGINT, stop the polling worker and interactions, disconnect Discord, and close SQLite in that order."
 }
 
 ael.Operation(ref.component("app"), "initialize_database") {
@@ -441,6 +441,7 @@ impl.Bind(ref.component("app").operation("process_outbox")) {
         impl.symbol("discord_outbox::reports_every_failure_and_flags_every_fifth_for_staff"),
         impl.symbol("discord_outbox::retries_effects_still_in_backoff_when_recovering_at_startup"),
         impl.symbol("discord_outbox::syncs_the_current_record_holder_even_when_retries_run_out_of_order"),
+        impl.symbol("discord_outbox::leaves_the_remaining_effects_for_the_next_start_when_stopped"),
     ]
 }
 

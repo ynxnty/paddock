@@ -71,9 +71,9 @@ describe("polling_worker", () => {
       tasks: [
         {
           name: "slow",
-          run: async () => {
+          run: async (stopSignal) => {
             await blocked;
-            ran.push("slow");
+            ran.push(stopSignal.aborted ? "slow, told to stop" : "slow");
           },
         },
         { name: "next", run: () => void ran.push("next") },
@@ -90,6 +90,6 @@ describe("polling_worker", () => {
     await worker.runOnce();
     await new Promise((resolve) => setTimeout(resolve, 20));
 
-    expect(ran).toEqual(["slow", "stopped"]);
+    expect(ran).toEqual(["slow, told to stop", "stopped"]);
   });
 });

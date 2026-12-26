@@ -39,7 +39,7 @@ services:
       target: bot
     init: true
     restart: unless-stopped
-    # Longer than the timeouts in src/index.ts add up to (20s).
+    # Longer than the timeouts in src/index.ts add up to (25s).
     stop_grace_period: 30s
     env_file: .env
     environment:
@@ -48,7 +48,12 @@ services:
     volumes:
       - data:/data
       # MAP_CONFIG_PATH in .env selects the file on the host.
-      - ${MAP_CONFIG_PATH:-./map.yml}:/config/map.yml:ro
+      - type: bind
+        source: ${MAP_CONFIG_PATH:-./map.yml}
+        target: /config/map.yml
+        read_only: true
+        bind:
+          create_host_path: false
     logging: *logging
     # Compose stops the bot before Litestream, so the last writes are still replicated.
     depends_on:
