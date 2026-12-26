@@ -1,5 +1,16 @@
 export type { DiscordEffect } from "./effects.js";
 export { IGN_MAX_LENGTH, normalizeIgn } from "./ign.js";
+export {
+  CANCELLED_THREAD_GRACE_MS,
+  findQueueBlock,
+  HOST_VOTE_MS,
+  MINUTE_MS,
+  QUEUE_COOLDOWN_MS,
+  type QueueBlock,
+  type QueueStanding,
+  READY_CHECK_MS,
+  resolveReadyCheck,
+} from "./matchmaking.js";
 export { PANEL_KEYS, type PanelKey } from "./panels.js";
 export {
   addPenalty,
@@ -38,6 +49,7 @@ export {
 export {
   approvalQuorum,
   formatPlayerId,
+  isTerminalSessionState,
   type PenaltyLevel,
   parsePlayerId,
   REPORT_CATEGORIES,

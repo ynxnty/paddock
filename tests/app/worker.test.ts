@@ -60,6 +60,37 @@ describe("polling_worker", () => {
     expect(started).toBe(2);
   });
 
+  it("runs_once_more_for_work_requested_during_a_tick", async () => {
+    let started = 0;
+    let release = () => {};
+    const blocked = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const worker = new PollingWorker({
+      intervalMs: 15_000,
+      tasks: [
+        {
+          name: "slow",
+          run: () => {
+            started += 1;
+            return blocked;
+          },
+        },
+      ],
+      onTaskError: () => {},
+    });
+
+    worker.runSoon();
+    worker.runSoon();
+    worker.runSoon();
+    expect(started).toBe(1);
+
+    release();
+    await expect.poll(() => started).toBe(2);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(started).toBe(2);
+  });
+
   it("stops_after_the_running_task_and_never_starts_another", async () => {
     const ran: string[] = [];
     let release = () => {};

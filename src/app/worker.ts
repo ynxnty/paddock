@@ -17,6 +17,7 @@ export interface PollingWorkerOptions {
 export class PollingWorker {
   private timer: NodeJS.Timeout | null = null;
   private currentTick: Promise<void> | null = null;
+  private rerunRequested = false;
   private readonly stopping = new AbortController();
 
   constructor(private readonly options: PollingWorkerOptions) {}
@@ -25,12 +26,18 @@ export class PollingWorker {
     if (this.stopping.signal.aborted || this.currentTick !== null) {
       return;
     }
-    this.currentTick = this.runTasks();
+    this.currentTick = this.runRequestedTicks();
     try {
       await this.currentTick;
     } finally {
       this.currentTick = null;
     }
+  }
+
+  /** Runs a tick now, or right after the running one, which may already be past the new work. */
+  runSoon(): void {
+    this.rerunRequested = true;
+    void this.runOnce();
   }
 
   start(): void {
@@ -48,6 +55,13 @@ export class PollingWorker {
       this.timer = null;
     }
     await this.currentTick;
+  }
+
+  private async runRequestedTicks(): Promise<void> {
+    do {
+      this.rerunRequested = false;
+      await this.runTasks();
+    } while (this.rerunRequested && !this.stopping.signal.aborted);
   }
 
   private async runTasks(): Promise<void> {

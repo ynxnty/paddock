@@ -51,6 +51,19 @@ export function updateIgn(
     .get();
 }
 
+export function findQueueCooldown(db: PaddockDatabase, playerId: number): number | null {
+  const row = db
+    .select({ until: players.queueCooldownUntil })
+    .from(players)
+    .where(eq(players.id, playerId))
+    .get();
+  return row?.until ?? null;
+}
+
+export function saveQueueCooldown(db: PaddockDatabase, playerId: number, until: number): void {
+  db.update(players).set({ queueCooldownUntil: until }).where(eq(players.id, playerId)).run();
+}
+
 /** Combines the Player with their rating in the active Season. */
 export function findPublicPlayerProfile(
   db: PaddockDatabase,

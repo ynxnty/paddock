@@ -450,6 +450,7 @@ impl.Bind(ref.component("app").operation("run_polling_tick")) {
     verified_by = [
         impl.symbol("polling_worker::runs_remaining_tasks_and_reports_when_one_fails"),
         impl.symbol("polling_worker::skips_a_tick_while_the_previous_one_is_still_running"),
+        impl.symbol("polling_worker::runs_once_more_for_work_requested_during_a_tick"),
         impl.symbol("polling_worker::stops_after_the_running_task_and_never_starts_another"),
     ]
 }

@@ -9,6 +9,11 @@ export {
   registerCommands,
 } from "./commands.js";
 export { decodeCustomId, encodeCustomId, type ParsedCustomId } from "./customId.js";
+export {
+  createQueueJoinHandler,
+  createQueueLeaveHandler,
+  createSessionReadyHandler,
+} from "./matchQueue.js";
 export { renderPanel } from "./panels.js";
 export {
   createProfileIgnHandler,
@@ -17,6 +22,7 @@ export {
   renderPlayerStatus,
 } from "./players.js";
 export { InteractionRouter, type InteractionRouterOptions } from "./router.js";
+export { renderSessionMessage } from "./sessionMessage.js";
 export {
   createAdminTaRevokeHandler,
   createCourseAutocompleteHandler,

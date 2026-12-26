@@ -11,6 +11,7 @@ import {
 import type { DiscordEffect } from "../domain/index.js";
 import type { PanelPublisher } from "./panels.js";
 import type { DiscordGateway } from "./ports.js";
+import { syncSessionThread } from "./sessionThread.js";
 
 const BASE_RETRY_DELAY_MS = 15_000;
 const MAX_RETRY_DELAY_MS = 60 * 60 * 1000;
@@ -49,7 +50,19 @@ export class Outbox {
 
   /** Effects not yet started when `stopSignal` is aborted stay recorded for the next start. */
   async processDue(stopSignal?: AbortSignal): Promise<void> {
-    for (const id of listDueEffectIds(this.options.dbHandle.db, this.clock())) {
+    const { db } = this.options.dbHandle;
+    const lanes = new Map<string, number[]>();
+    for (const id of listDueEffectIds(db, this.clock())) {
+      const effect = findIncompleteEffect(db, id)?.effect;
+      const lane = (effect && syncTarget(effect)) ?? "others";
+      lanes.set(lane, [...(lanes.get(lane) ?? []), id]);
+    }
+    // Side by side, so that a slow call for one Session does not hold up the others.
+    await Promise.all([...lanes.values()].map((ids) => this.runInOrder(ids, stopSignal)));
+  }
+
+  private async runInOrder(effectIds: number[], stopSignal?: AbortSignal): Promise<void> {
+    for (const id of effectIds) {
       if (stopSignal?.aborted) {
         return;
       }
@@ -109,6 +122,8 @@ export class Outbox {
     switch (effect.type) {
       case "delete_thread":
         return gateway.deleteThread(effect.threadId);
+      case "sync_session_thread":
+        return syncSessionThread(this.options.dbHandle, gateway, effect.sessionId, this.clock());
       case "request_ta_review": {
         const submission = findTaSubmission(this.options.dbHandle.db, effect.submissionId);
         if (submission?.status === "PENDING") {
@@ -137,6 +152,8 @@ function syncTarget(effect: DiscordEffect): string | undefined {
   switch (effect.type) {
     case "update_embed":
       return `panel:${effect.panelKey}`;
+    case "sync_session_thread":
+      return `session:${effect.sessionId}`;
     case "sync_record_holder_role":
       return `role:${effect.courseId}`;
     default:

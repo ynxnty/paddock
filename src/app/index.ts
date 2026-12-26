@@ -1,4 +1,13 @@
 export { ErrorReporter, type ErrorReporterOptions } from "./errorReporter.js";
+export {
+  advanceMatchmaking,
+  type ConfirmReadyResult,
+  confirmReady,
+  type JoinQueueResult,
+  joinQueue,
+  type LeaveQueueResult,
+  leaveQueue,
+} from "./matchmaking.js";
 export { type EffectFailure, Outbox, type OutboxOptions } from "./outbox.js";
 export { PanelPublisher, type PanelPublisherOptions, setupPanels } from "./panels.js";
 export {
@@ -17,7 +26,13 @@ export {
   type UpdateIgnResult,
   updatePlayerIgn,
 } from "./players.js";
-export type { DiscordGateway, PanelCourse, PanelView, RankedCourse } from "./ports.js";
+export type {
+  DiscordGateway,
+  PanelCourse,
+  PanelView,
+  RankedCourse,
+  SessionView,
+} from "./ports.js";
 export { advanceMapRotation, type RotationReport, runRotationAction } from "./rotation.js";
 export { GracefulShutdown, type GracefulShutdownOptions } from "./shutdown.js";
 export { initializeDatabase } from "./startup.js";

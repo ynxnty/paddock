@@ -2,11 +2,15 @@ import { setTimeout as delay } from "node:timers/promises";
 import pino from "pino";
 import {
   advanceMapRotation,
+  advanceMatchmaking,
+  confirmReady,
   decayPenalties,
   ErrorReporter,
   GracefulShutdown,
   getPlayerStatus,
   initializeDatabase,
+  joinQueue,
+  leaveQueue,
   listCourseChoices,
   Outbox,
   PanelPublisher,
@@ -31,7 +35,10 @@ import {
   createDiscordClient,
   createDiscordGateway,
   createProfileIgnHandler,
+  createQueueJoinHandler,
+  createQueueLeaveHandler,
   createRegisterHandler,
+  createSessionReadyHandler,
   createStatusHandler,
   createTaApproveHandler,
   createTaRejectHandler,
@@ -101,6 +108,10 @@ export async function bootstrap(): Promise<void> {
       },
       { name: "penalty decay", run: () => decayPenalties(dbHandle) },
       { name: "map rotation", run: () => advanceMapRotation(dbHandle) },
+      {
+        name: "matchmaking",
+        run: () => advanceMatchmaking(dbHandle, env.SESSION_PLAYER_COUNT),
+      },
       { name: "outbox", run: (stopSignal) => outbox.processDue(stopSignal) },
     ],
     onTaskError: (name, error) => void errors.report(`Polling worker: ${name}`, error),
@@ -108,10 +119,10 @@ export async function bootstrap(): Promise<void> {
 
   /**
    * Starts a tick now, so side effects follow without delaying the reply. Going through the worker
-   * lets the shutdown wait for them. If a tick is already running, the next one picks them up.
+   * lets the shutdown wait for them.
    */
   const withEffects = <T>(result: T): T => {
-    void worker.runOnce();
+    worker.runSoon();
     return result;
   };
   const router = new InteractionRouter({
@@ -141,6 +152,25 @@ export async function bootstrap(): Promise<void> {
     .command(
       "status",
       createStatusHandler((userId) => getPlayerStatus(dbHandle, userId)),
+    )
+    .button(
+      "queue:join",
+      "everyone",
+      createQueueJoinHandler((userId) =>
+        withEffects(joinQueue(dbHandle, env.SESSION_PLAYER_COUNT, userId)),
+      ),
+    )
+    .button(
+      "queue:leave",
+      "everyone",
+      createQueueLeaveHandler((userId) => withEffects(leaveQueue(dbHandle, userId))),
+    )
+    .button(
+      "session:ready",
+      "everyone",
+      createSessionReadyHandler((sessionId, userId) =>
+        withEffects(confirmReady(dbHandle, sessionId, userId)),
+      ),
     )
     .command(
       "ta submit",

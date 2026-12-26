@@ -68,6 +68,42 @@
         }
       }
     },
+    "invariant.inv_rotation_02": {
+      "verifier_symbols": {
+        "tests::app::matchmaking.test::matchmaking::keeps_the_courses_of_a_session_across_a_weekly_rollover_and_a_reroll": {
+          "file": "tests/app/matchmaking.test.ts",
+          "body_hash": "5d950cbf63fa795c6d4feae7f1a006412d7598c1e3418ed69f2ad4bb278a2c32"
+        },
+        "tests::app::matchmaking.test::matchmaking::uses_the_new_week_from_midnight_even_before_the_next_polling_tick": {
+          "file": "tests/app/matchmaking.test.ts",
+          "body_hash": "3201db7bd3ccadd1d750e8d805357ffaf8147b4884097c2ec45c621288d5ac7b"
+        }
+      }
+    },
+    "invariant.inv_session_01": {
+      "verifier_symbols": {
+        "tests::app::matchmaking.test::matchmaking::keeps_a_player_in_a_confirmed_session_out_of_the_queue": {
+          "file": "tests/app/matchmaking.test.ts",
+          "body_hash": "fef889a849e64241ed807dd6b0fce0d95aced39cec0b1f55664f05c6bc30ca81"
+        },
+        "tests::app::matchmaking.test::matchmaking::removes_a_player_restricted_while_waiting_instead_of_matching_them": {
+          "file": "tests/app/matchmaking.test.ts",
+          "body_hash": "bb7b0e466dff075000fcc1ea64719f4a4e3475445eb1abe367dc71d814fc746f"
+        },
+        "tests::app::matchmaking.test::matchmaking::turns_away_unregistered_restricted_cooling_down_and_already_active_players": {
+          "file": "tests/app/matchmaking.test.ts",
+          "body_hash": "97700561a33393ebeb4b8b274cfdc07a004e6c5919bc9d76392bf76549bc269e"
+        },
+        "tests::domain::matchmaking.test::matchmaking_rules::blocks_a_player_for_each_disqualifying_condition": {
+          "file": "tests/domain/matchmaking.test.ts",
+          "body_hash": "0f31f12be6b1afb3699043cecc20e64b1d4089265de33541872d0f85e4768401"
+        },
+        "tests::domain::matchmaking.test::matchmaking_rules::lets_a_player_back_in_the_moment_a_time_limit_ends": {
+          "file": "tests/domain/matchmaking.test.ts",
+          "body_hash": "e705a1172596ce2067dcdb5a41bb7fe56a822ba1083d4e751411ef3ee6bd42c5"
+        }
+      }
+    },
     "invariant.inv_ta_01": {
       "verifier_symbols": {
         "tests::app::timeAttack.test::time_attack::rejects_a_second_pending_submission_only_for_the_same_player_and_course": {
@@ -190,6 +226,48 @@
         }
       }
     },
+    "operation.app::advance_ready_check": {
+      "signatures": {
+        "src::app::matchmaking::advanceMatchmaking": {
+          "file": "src/app/matchmaking.ts",
+          "signature_hash": "366017a86eadd1b661d5c77125e1c4a0b2121b83af08e616eb07054646496db3"
+        },
+        "src::app::matchmaking::confirmReady": {
+          "file": "src/app/matchmaking.ts",
+          "signature_hash": "24b35673962e4d6e20d803106166d348c002c622a413422ac4b30c991e2420d7"
+        }
+      },
+      "verifier_symbols": {
+        "tests::app::matchmaking.test::matchmaking::deletes_the_thread_of_a_cancelled_session_five_minutes_later": {
+          "file": "tests/app/matchmaking.test.ts",
+          "body_hash": "b2f4ae94a501d1185115654fe08e8294d7d5ca3f296f5f460e9f4132c26b287b"
+        },
+        "tests::app::matchmaking.test::matchmaking::does_not_accept_a_confirmation_after_three_minutes": {
+          "file": "tests/app/matchmaking.test.ts",
+          "body_hash": "b4afd7a91b029566a071e6dd37fbeff69a6df90c10525138d772935dfaba86b8"
+        },
+        "tests::app::matchmaking.test::matchmaking::does_not_raise_the_penalty_level_of_a_player_who_missed_the_ready_check": {
+          "file": "tests/app/matchmaking.test.ts",
+          "body_hash": "f1651707679a0c70389edf4d9bf524b2afffadd037edb329e0c1925d75a62aba"
+        },
+        "tests::app::matchmaking.test::matchmaking::moves_to_host_vote_only_when_every_participant_confirms": {
+          "file": "tests/app/matchmaking.test.ts",
+          "body_hash": "403f05d6ec8ef91076ec38115d3664994ac62642462325dc503233966309125c"
+        },
+        "tests::app::matchmaking.test::matchmaking::puts_everyone_back_without_a_cooldown_when_the_ready_check_never_reached_them": {
+          "file": "tests/app/matchmaking.test.ts",
+          "body_hash": "ae8a4cc041899ecea5795fe9732ed08c44b2c94a8d0acbcbe2bd33bc4b8f0df7"
+        },
+        "tests::app::matchmaking.test::matchmaking::returns_confirmed_players_to_the_front_after_a_timeout_and_matches_them_at_once": {
+          "file": "tests/app/matchmaking.test.ts",
+          "body_hash": "d89a3d4e9abbd5ea152903a7b68fe51144fb49204e47f5a962051d701a4a88ef"
+        },
+        "tests::discord::matchQueue.test::match_queue_buttons::confirms_the_session_named_by_the_button": {
+          "file": "tests/discord/matchQueue.test.ts",
+          "body_hash": "837fbc31902960ce512043bc1c65efdafd1a7ac08f42f45920ed11fc4eb812cd"
+        }
+      }
+    },
     "operation.app::decay_penalties": {
       "signatures": {
         "src::app::penalties::decayPenalties": {
@@ -201,6 +279,52 @@
         "tests::app::penalties.test::player_penalties::decays_every_due_player_once_and_never_a_banned_one": {
           "file": "tests/app/penalties.test.ts",
           "body_hash": "175770a7ca40da0121d14a08bda544e48eb7adc892c9e5e368669b4134a44270"
+        }
+      }
+    },
+    "operation.app::enqueue_and_pop_session": {
+      "signatures": {
+        "src::app::matchmaking::joinQueue": {
+          "file": "src/app/matchmaking.ts",
+          "signature_hash": "5904d251e4dd31e9b90b37b8ed56fb15aa67cc1a2b3bd0eb030e3754b06e38cb"
+        },
+        "src::app::matchmaking::leaveQueue": {
+          "file": "src/app/matchmaking.ts",
+          "signature_hash": "baf31de95be20687b7bd769beb04d278a83cea2ce3f3f62f2c964e5b9a7a2ddb"
+        }
+      },
+      "verifier_symbols": {
+        "tests::app::matchmaking.test::matchmaking::keeps_a_player_in_a_confirmed_session_out_of_the_queue": {
+          "file": "tests/app/matchmaking.test.ts",
+          "body_hash": "fef889a849e64241ed807dd6b0fce0d95aced39cec0b1f55664f05c6bc30ca81"
+        },
+        "tests::app::matchmaking.test::matchmaking::queues_a_player_once_and_lets_them_leave": {
+          "file": "tests/app/matchmaking.test.ts",
+          "body_hash": "b02ff00e1a218a0186f3d943315ad9ce44eab81964ee5cf0891613b1355a470e"
+        },
+        "tests::app::matchmaking.test::matchmaking::removes_a_player_restricted_while_waiting_instead_of_matching_them": {
+          "file": "tests/app/matchmaking.test.ts",
+          "body_hash": "bb7b0e466dff075000fcc1ea64719f4a4e3475445eb1abe367dc71d814fc746f"
+        },
+        "tests::app::matchmaking.test::matchmaking::starts_concurrent_sessions_in_joining_order_and_keeps_recruiting": {
+          "file": "tests/app/matchmaking.test.ts",
+          "body_hash": "2954303385e410f95e19e444c69950a40bc29d8f3dd83baa19383fd76c0b37b4"
+        },
+        "tests::app::matchmaking.test::matchmaking::turns_away_unregistered_restricted_cooling_down_and_already_active_players": {
+          "file": "tests/app/matchmaking.test.ts",
+          "body_hash": "97700561a33393ebeb4b8b274cfdc07a004e6c5919bc9d76392bf76549bc269e"
+        },
+        "tests::app::matchmaking.test::matchmaking::uses_the_new_week_from_midnight_even_before_the_next_polling_tick": {
+          "file": "tests/app/matchmaking.test.ts",
+          "body_hash": "3201db7bd3ccadd1d750e8d805357ffaf8147b4884097c2ec45c621288d5ac7b"
+        },
+        "tests::discord::matchQueue.test::match_queue_buttons::answers_a_leave_request": {
+          "file": "tests/discord/matchQueue.test.ts",
+          "body_hash": "cb2d07555e51fb7dfabc4253c834b3f4e4cdeb3776c6d66e09e180829b66b82a"
+        },
+        "tests::discord::matchQueue.test::match_queue_buttons::explains_every_join_result_only_to_the_caller": {
+          "file": "tests/discord/matchQueue.test.ts",
+          "body_hash": "e865cd317ac89b4cdf0e68b79c6d437129bc86c5be0ea8aa7abf3474cb15e980"
         }
       }
     },
@@ -444,6 +568,10 @@
         }
       },
       "verifier_symbols": {
+        "tests::app::worker.test::polling_worker::runs_once_more_for_work_requested_during_a_tick": {
+          "file": "tests/app/worker.test.ts",
+          "body_hash": "d9c617468345facc0d4c48003c66c44bad87df3cb200048fbffc9fd6aa2c7598"
+        },
         "tests::app::worker.test::polling_worker::runs_remaining_tasks_and_reports_when_one_fails": {
           "file": "tests/app/worker.test.ts",
           "body_hash": "e4ca6b1ad5bb5a51ec20d0daadbb98ded6552d0402b35cd940a71894daaeeef4"
@@ -595,6 +723,44 @@
         "tests::domain::timeAttack.test::time_attack_input::rejects_links_that_are_not_youtube_videos": {
           "file": "tests/domain/timeAttack.test.ts",
           "body_hash": "75b7c2973fcf8b285c8eb6039881496e11910db4969da4830a85942af0330252"
+        }
+      }
+    },
+    "operation.app::sync_session_thread": {
+      "signatures": {
+        "src::app::sessionThread::syncSessionThread": {
+          "file": "src/app/sessionThread.ts",
+          "signature_hash": "a33fce0a3161242004f94ca48890958625e76fc26f22d36623244d08592e9a2a"
+        }
+      },
+      "verifier_symbols": {
+        "tests::app::matchmaking.test::matchmaking::deletes_a_thread_whose_players_could_never_be_invited": {
+          "file": "tests/app/matchmaking.test.ts",
+          "body_hash": "ee728707b9567485dfe26c52ff1cc8a5305c96cc3702d4924257df2a49337172"
+        },
+        "tests::app::matchmaking.test::matchmaking::opens_the_thread_of_one_session_while_another_one_hangs": {
+          "file": "tests/app/matchmaking.test.ts",
+          "body_hash": "8203a1edd1abb4ffee2fe7638b6f78023f98326712006292b1ffeb1184a868bc"
+        },
+        "tests::app::matchmaking.test::matchmaking::opens_the_thread_once_discord_recovers": {
+          "file": "tests/app/matchmaking.test.ts",
+          "body_hash": "8a036b405b03bb104aa29d573ba476efa80b86fec9b35f0d68da62e126beee7f"
+        },
+        "tests::discord::sessionThread.test::session_thread::gives_up_on_a_deleted_thread_but_retries_other_errors": {
+          "file": "tests/discord/sessionThread.test.ts",
+          "body_hash": "59be3237fa9c459198b0c520524e15d4ee093a9bbf1bb6713cdab40a4b18e5a9"
+        },
+        "tests::discord::sessionThread.test::session_thread::invites_the_others_when_a_player_has_left_the_server": {
+          "file": "tests/discord/sessionThread.test.ts",
+          "body_hash": "7331e150b9b8ee95926fd6215392fa1c6fed7b1626a742ae4ef005eed864a255"
+        },
+        "tests::discord::sessionThread.test::session_thread::mentions_everyone_and_offers_the_ready_button_only_during_the_ready_check": {
+          "file": "tests/discord/sessionThread.test.ts",
+          "body_hash": "3b7ae1a8825fafc6e384f37aa2ad46ea63df4925fd8818fa9462532cbe676687"
+        },
+        "tests::discord::sessionThread.test::session_thread::reuses_the_thread_that_an_earlier_attempt_created": {
+          "file": "tests/discord/sessionThread.test.ts",
+          "body_hash": "2e5ea1ed1adeb6db98b94e5d2915e6ccc233d16b7cfe73aab6310839afad0ee8"
         }
       }
     },
@@ -869,6 +1035,20 @@
         "tests::domain::rotation.test::rotation_draw::repeats_only_as_many_courses_as_necessary_when_fewer_than_six_are_active": {
           "file": "tests/domain/rotation.test.ts",
           "body_hash": "61b9f42bbcb1ae525ea2998eb2e77c8d5297290d85be786cc04c580d2fbee4ee"
+        }
+      }
+    },
+    "operation.domain::transition_ready_check": {
+      "signatures": {
+        "src::domain::matchmaking::resolveReadyCheck": {
+          "file": "src/domain/matchmaking.ts",
+          "signature_hash": "7ab8826ab895500de14313d485f1b4aefc55f14adf1d23f168ecf96c326aeb1d"
+        }
+      },
+      "verifier_symbols": {
+        "tests::domain::matchmaking.test::matchmaking_rules::resolves_a_ready_check_by_unanimity_or_deadline": {
+          "file": "tests/domain/matchmaking.test.ts",
+          "body_hash": "373eb739479e954dc88b2d4bb071216aeba6c3e62832a9b688800cda5c2eae86"
         }
       }
     }

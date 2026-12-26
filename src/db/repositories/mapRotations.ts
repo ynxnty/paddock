@@ -1,7 +1,8 @@
-import { eq, inArray } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import type { RotationSlot } from "../../domain/index.js";
 import type { PaddockDatabase } from "../connection.js";
-import { courses, mapRotations } from "../schema.js";
+import { mapRotations } from "../schema.js";
+import { findCourses } from "./courses.js";
 
 export interface RotationWeek {
   weekStartJst: string;
@@ -55,14 +56,5 @@ export function findRotationCourses(
   slot: Exclude<RotationSlot, "archived">,
 ): { id: string; name: string; laps: number }[] | null {
   const rotation = findRotationSlot(db, slot);
-  if (rotation === undefined) {
-    return null;
-  }
-  const ids = rotation.courseIds;
-  const rows = db.select().from(courses).where(inArray(courses.id, ids)).all();
-  const byId = new Map(rows.map((row) => [row.id, row]));
-  return ids.flatMap((id) => {
-    const course = byId.get(id);
-    return course === undefined ? [] : [{ id: course.id, name: course.name, laps: course.laps }];
-  });
+  return rotation === undefined ? null : findCourses(db, rotation.courseIds);
 }
