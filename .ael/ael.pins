@@ -36,6 +36,128 @@
         }
       }
     },
+    "operation.app::initialize_database": {
+      "signatures": {
+        "src::app::startup::initializeDatabase": {
+          "file": "src/app/startup.ts",
+          "signature_hash": "552e0e328ea636b35c581cb9deac32b297e08377870217bda88c2c840b04d9f3"
+        }
+      },
+      "verifier_symbols": {
+        "tests::app::startup.test::startup_initialization::migrates_and_seeds_one_active_season_across_restarts": {
+          "file": "tests/app/startup.test.ts",
+          "body_hash": "13d9d6c55c7a9b7926759f22a79ebfba03dac064f84f0267ea7bd278e6c3d6ea"
+        },
+        "tests::app::startup.test::startup_initialization::syncs_course_changes_from_map_config_and_deactivates_removed_courses": {
+          "file": "tests/app/startup.test.ts",
+          "body_hash": "8eb041eec27e8805778b1d8035a2a6dfc7ae5146e152fffcd2281507831ac436"
+        }
+      }
+    },
+    "operation.app::process_outbox": {
+      "signatures": {
+        "src::app::outbox::Outbox": {
+          "file": "src/app/outbox.ts",
+          "signature_hash": "be17ee129d9d42fdf5a1c9d1c178ef0a13e32f6cce25420334aea90726b74ca7"
+        }
+      },
+      "verifier_symbols": {
+        "tests::app::outbox.test::discord_outbox::continues_with_other_effects_when_one_fails": {
+          "file": "tests/app/outbox.test.ts",
+          "body_hash": "386dac464b6698ad4fade9d9d1ba23be87f78f8e0d676eac9f505af340055237"
+        },
+        "tests::app::outbox.test::discord_outbox::executes_each_completed_effect_only_once": {
+          "file": "tests/app/outbox.test.ts",
+          "body_hash": "ee0f7765b1874111830468e6af6a4b3fa3314c7c6cb37d201915243f7c1380be"
+        },
+        "tests::app::outbox.test::discord_outbox::reports_every_failure_and_flags_every_fifth_for_staff": {
+          "file": "tests/app/outbox.test.ts",
+          "body_hash": "2327b49448197d60439f209ed92a3f6bc55cacf75cd46ccbfeeceb78f8ef6279"
+        },
+        "tests::app::outbox.test::discord_outbox::retries_effects_still_in_backoff_when_recovering_at_startup": {
+          "file": "tests/app/outbox.test.ts",
+          "body_hash": "d5fb7f498043d05332a63ac40a55074b339014a5c6580888e5aeb213c03b47d9"
+        },
+        "tests::app::outbox.test::discord_outbox::retries_failed_effects_with_backoff_until_success_after_restart": {
+          "file": "tests/app/outbox.test.ts",
+          "body_hash": "c09a7ae9181a08b6ee47439c0fa3838c9e5674af8178f7d1cfb32e26a0fdac80"
+        },
+        "tests::app::outbox.test::discord_outbox::syncs_the_current_record_holder_even_when_retries_run_out_of_order": {
+          "file": "tests/app/outbox.test.ts",
+          "body_hash": "2362a66983602224d7d4380bd4bb5b208626e3d0a07fed7fc0cc3e67c46cb6e2"
+        }
+      }
+    },
+    "operation.app::report_error": {
+      "signatures": {
+        "src::app::errorReporter::ErrorReporter": {
+          "file": "src/app/errorReporter.ts",
+          "signature_hash": "3683b6dc5f01da024752c0675a41de729309f0c83575176e5cefb71d7b3448c1"
+        }
+      },
+      "verifier_symbols": {
+        "tests::app::errorReporter.test::error_reporter::does_not_throw_when_the_admin_log_is_unreachable": {
+          "file": "tests/app/errorReporter.test.ts",
+          "body_hash": "e45a3ae9b635ade258a6b496bfe58dd348049661071a9a7687d4e43ceda05291"
+        },
+        "tests::app::errorReporter.test::error_reporter::logs_every_error_but_notifies_a_repeating_one_once_per_ten_minutes": {
+          "file": "tests/app/errorReporter.test.ts",
+          "body_hash": "04303e26597196271eb0220fe0fce3020ef20d750832694ce0d9be817b410682"
+        },
+        "tests::app::errorReporter.test::error_reporter::notifies_a_repeated_error_again_if_the_first_notification_failed": {
+          "file": "tests/app/errorReporter.test.ts",
+          "body_hash": "156d9de46ba1dc370d071fce77b3944e7bdac0e83a972e96469f39246b72d565"
+        },
+        "tests::app::errorReporter.test::error_reporter::sends_context_and_message_to_the_admin_log_within_discord_length_limit": {
+          "file": "tests/app/errorReporter.test.ts",
+          "body_hash": "d7e1f32dc4ff3c3fd689f6aadf8be93c3f4a3928d8a3b7feb35e4d1777928ccd"
+        }
+      }
+    },
+    "operation.app::run_polling_tick": {
+      "signatures": {
+        "src::app::worker::PollingWorker": {
+          "file": "src/app/worker.ts",
+          "signature_hash": "eb2685f1683781c7164f48a9569e92f48411e266e2ec3ac3dccc4126ae6a6608"
+        }
+      },
+      "verifier_symbols": {
+        "tests::app::worker.test::polling_worker::runs_remaining_tasks_and_reports_when_one_fails": {
+          "file": "tests/app/worker.test.ts",
+          "body_hash": "e4ca6b1ad5bb5a51ec20d0daadbb98ded6552d0402b35cd940a71894daaeeef4"
+        },
+        "tests::app::worker.test::polling_worker::skips_a_tick_while_the_previous_one_is_still_running": {
+          "file": "tests/app/worker.test.ts",
+          "body_hash": "567160a3975923ffe31709b8a1756435fb8201dc892415768759526693cc6a36"
+        }
+      }
+    },
+    "operation.app::setup_panels": {
+      "signatures": {
+        "src::app::panels::setupPanels": {
+          "file": "src/app/panels.ts",
+          "signature_hash": "700080ae0b3aa2556d6f598194086dc3c23bb0d56b383806ca27f176c3d98784"
+        }
+      },
+      "verifier_symbols": {
+        "tests::app::panels.test::persistent_panels::does_not_post_duplicates_when_setup_runs_concurrently": {
+          "file": "tests/app/panels.test.ts",
+          "body_hash": "028eb7a43a5046d5b7c2b432963b04d103e7c7db48dacf092125014f614a3b26"
+        },
+        "tests::app::panels.test::persistent_panels::posts_one_panel_per_channel_and_edits_them_on_rerun": {
+          "file": "tests/app/panels.test.ts",
+          "body_hash": "87e3e5d210466861c451b08e9a63bba4aac604f6210c52e8414760ed1320d4a1"
+        },
+        "tests::app::panels.test::persistent_panels::recreates_a_deleted_panel_and_keeps_using_the_new_message": {
+          "file": "tests/app/panels.test.ts",
+          "body_hash": "20da21088ddf5345745354cefc46e2af6803cd368a440fcbaec677e4ab7f1cef"
+        },
+        "tests::app::panels.test::persistent_panels::reports_a_failed_panel_and_recovers_it_from_the_outbox": {
+          "file": "tests/app/panels.test.ts",
+          "body_hash": "fd264a218bfa654e7d7d9874f9bfa0cb793a600f51e7de08fe40820225d128eb"
+        }
+      }
+    },
     "operation.config::parse_env": {
       "signatures": {
         "src::config::env::parseEnv": {
@@ -100,6 +222,20 @@
         }
       }
     },
+    "operation.discord::build_commands": {
+      "signatures": {
+        "src::discord::commands::buildCommandPayloads": {
+          "file": "src/discord/commands.ts",
+          "signature_hash": "85c4683cb4f6c3adcc91e7aef8e7a02d5990592513f60f5881857f18f5c6e08e"
+        }
+      },
+      "verifier_symbols": {
+        "tests::discord::commands.test::slash_command_definitions::registers_all_twelve_commands_from_the_spec": {
+          "file": "tests/discord/commands.test.ts",
+          "body_hash": "c70f38e3ebc81ad3760874e63e7c68da021d948203afbb1de41becd38e0d47c6"
+        }
+      }
+    },
     "operation.discord::codec_custom_id": {
       "signatures": {
         "src::discord::customId::decodeCustomId": {
@@ -119,6 +255,32 @@
         "tests::discord::customId.test::stateless_custom_id::round_trips_domain_action_id_and_arg": {
           "file": "tests/discord/customId.test.ts",
           "body_hash": "2cd7079fd5164e7dec9b7d24e138d3d59b23ef9bbc1f3bfe740fc3c34f81ff93"
+        }
+      }
+    },
+    "operation.discord::route_interaction": {
+      "signatures": {
+        "src::discord::router::InteractionRouter": {
+          "file": "src/discord/router.ts",
+          "signature_hash": "4ab7af478ab00cde9ae8c1253eb213cf3a79028d493eaf66dfc919a4d62d8998"
+        }
+      },
+      "verifier_symbols": {
+        "tests::discord::router.test::interaction_router::answers_interactions_without_a_handler": {
+          "file": "tests/discord/router.test.ts",
+          "body_hash": "e594b6a61188cc5b64948534ce3d221107de0876c746aa7c0ae17b9c677ceb15"
+        },
+        "tests::discord::router.test::interaction_router::dispatches_each_interaction_kind_by_command_or_custom_id": {
+          "file": "tests/discord/router.test.ts",
+          "body_hash": "14e89d480dcf98f29347d136b1e9ce01a406949b1a93aecf1dcca6ed4a076897"
+        },
+        "tests::discord::router.test::interaction_router::rejects_non_staff_from_admin_commands_and_staff_components": {
+          "file": "tests/discord/router.test.ts",
+          "body_hash": "919178526b70b9d4ddd5fc1883856cafdf91dd5eb89c5f29e4aae1277e77f0b7"
+        },
+        "tests::discord::router.test::interaction_router::reports_handler_errors_and_tells_the_user_even_after_a_deferred_reply": {
+          "file": "tests/discord/router.test.ts",
+          "body_hash": "ca88d5259c26bd343eae114c3255871137707facced565934145bf7d7e949721"
         }
       }
     },
