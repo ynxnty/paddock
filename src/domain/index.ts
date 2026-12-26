@@ -22,6 +22,13 @@ export {
   MMR_SCALE,
 } from "./rating.js";
 export {
+  drawRotationCourses,
+  type RotationAction,
+  type RotationSlot,
+  rotationWeekStart,
+  shiftRotationWeek,
+} from "./rotation.js";
+export {
   approvalQuorum,
   formatPlayerId,
   type PenaltyLevel,
