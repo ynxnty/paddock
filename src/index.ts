@@ -2,12 +2,15 @@ import pino from "pino";
 import {
   advanceMapRotation,
   ErrorReporter,
+  getPlayerStatus,
   initializeDatabase,
   Outbox,
   PanelPublisher,
   PollingWorker,
+  registerPlayer,
   runRotationAction,
   setupPanels,
+  updatePlayerIgn,
 } from "./app/index.js";
 import { loadMapConfig, parseEnv } from "./config/index.js";
 import { openDatabase } from "./db/index.js";
@@ -16,6 +19,9 @@ import {
   createAdminSetupHandler,
   createDiscordClient,
   createDiscordGateway,
+  createProfileIgnHandler,
+  createRegisterHandler,
+  createStatusHandler,
   InteractionRouter,
   registerCommands,
 } from "./discord/index.js";
@@ -106,6 +112,18 @@ export async function bootstrap(): Promise<void> {
     .command(
       "admin rotation",
       createAdminRotationHandler((action) => runRotationAction({ dbHandle, outbox }, action)),
+    )
+    .command(
+      "register",
+      createRegisterHandler((userId, ign) => registerPlayer(dbHandle, userId, ign)),
+    )
+    .command(
+      "profile ign",
+      createProfileIgnHandler((userId, ign) => updatePlayerIgn(dbHandle, userId, ign)),
+    )
+    .command(
+      "status",
+      createStatusHandler((userId) => getPlayerStatus(dbHandle, userId)),
     );
   client.on("interactionCreate", (interaction) => void router.handle(interaction));
 

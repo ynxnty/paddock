@@ -27,7 +27,16 @@ export {
   type PersistentMessage,
   savePersistentMessage,
 } from "./repositories/persistentMessages.js";
+export { insertSeasonRating } from "./repositories/playerSeasonRatings.js";
+export {
+  findPlayer,
+  findPublicPlayerProfile,
+  insertPlayer,
+  type PlayerIdentity,
+  type PublicPlayerProfile,
+  updateIgn,
+} from "./repositories/players.js";
 export { countQueueEntries } from "./repositories/queueEntries.js";
 export { findRecordHolder } from "./repositories/recordHolders.js";
-export { ensureActiveSeason } from "./repositories/seasons.js";
+export { ensureActiveSeason, getActiveSeasonId } from "./repositories/seasons.js";
 export * as schema from "./schema.js";

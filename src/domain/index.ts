@@ -1,4 +1,5 @@
 export type { DiscordEffect } from "./effects.js";
+export { IGN_MAX_LENGTH, normalizeIgn } from "./ign.js";
 export { PANEL_KEYS, type PanelKey } from "./panels.js";
 export {
   calculateMmrFromMu,
