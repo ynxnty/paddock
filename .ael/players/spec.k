@@ -63,10 +63,41 @@ ael.Operation(ref.component("discord"), "render_session_history") {
     satisfies = [ref.requirement("req_player_04")]
 }
 
+impl.Bind(ref.component("app").operation("register_player")) {
+    code = [impl.symbol("registerPlayer", "src/app/players.ts")]
+    verified_by = [
+        impl.symbol("player_registration::issues_sequential_player_ids_and_the_initial_season_rating"),
+        impl.symbol("player_registration::rejects_igns_that_are_empty_too_long_or_contain_mentions"),
+        impl.symbol("player_commands::answers_registration_and_ign_changes_only_to_the_caller"),
+    ]
+}
+
+impl.Bind(ref.component("app").operation("update_player_ign")) {
+    code = [impl.symbol("updatePlayerIgn", "src/app/players.ts")]
+    verified_by = [
+        impl.symbol("player_registration::updates_only_the_ign_and_allows_duplicates"),
+        impl.symbol("player_commands::answers_registration_and_ign_changes_only_to_the_caller"),
+    ]
+}
+
+impl.Bind(ref.component("discord").operation("render_player_status")) {
+    code = [impl.symbol("renderPlayerStatus", "src/discord/players.ts")]
+    verified_by = [
+        impl.symbol("player_commands::shows_exactly_the_seven_public_fields_and_no_disciplinary_state"),
+        impl.symbol("player_commands::shows_another_player_even_after_they_left_the_server"),
+        impl.symbol("player_commands::tells_only_the_caller_when_the_target_is_not_registered"),
+    ]
+}
+
 impl.Bind(ref.invariant("inv_player_01")) {
-    unverified = [impl.Gap { reason = "Pending players subsystem implementation and Vitest verifier" }]
+    verified_by = [
+        impl.symbol("player_registration::keeps_player_id_rating_and_discipline_when_a_rejoining_user_registers_again"),
+        impl.symbol("player_registration::updates_only_the_ign_and_allows_duplicates"),
+    ]
 }
 
 impl.Bind(ref.invariant("inv_player_02")) {
-    unverified = [impl.Gap { reason = "Pending /status embed implementation and Vitest verifier" }]
+    verified_by = [
+        impl.symbol("player_commands::shows_exactly_the_seven_public_fields_and_no_disciplinary_state"),
+    ]
 }

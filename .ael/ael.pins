@@ -1,5 +1,25 @@
 {
   "entities": {
+    "invariant.inv_player_01": {
+      "verifier_symbols": {
+        "tests::app::players.test::player_registration::keeps_player_id_rating_and_discipline_when_a_rejoining_user_registers_again": {
+          "file": "tests/app/players.test.ts",
+          "body_hash": "a4e7a435970716737573e2f2c85d056b231357e7f03af7dfaf9456c41764dc37"
+        },
+        "tests::app::players.test::player_registration::updates_only_the_ign_and_allows_duplicates": {
+          "file": "tests/app/players.test.ts",
+          "body_hash": "7a96613842e73397f85e7ee41302093885323b40e095336b828716d850474dce"
+        }
+      }
+    },
+    "invariant.inv_player_02": {
+      "verifier_symbols": {
+        "tests::discord::players.test::player_commands::shows_exactly_the_seven_public_fields_and_no_disciplinary_state": {
+          "file": "tests/discord/players.test.ts",
+          "body_hash": "9540c8ed897878dcfc5a5ca1588113b36acf278c3892c4ce892a9676448a748b"
+        }
+      }
+    },
     "invariant.sqlite_wal_fk_and_rollback_safety": {
       "verifier_symbols": {
         "tests::db::connection.test::sqlite_connection::enables_wal_busy_timeout_and_foreign_keys": {
@@ -88,6 +108,28 @@
         }
       }
     },
+    "operation.app::register_player": {
+      "signatures": {
+        "src::app::players::registerPlayer": {
+          "file": "src/app/players.ts",
+          "signature_hash": "6f0f9b4b80b6b4bd835286bd97e3b9a5df97e66785b4553c54950108feeb419b"
+        }
+      },
+      "verifier_symbols": {
+        "tests::app::players.test::player_registration::issues_sequential_player_ids_and_the_initial_season_rating": {
+          "file": "tests/app/players.test.ts",
+          "body_hash": "488ebed1ec6aefe2648fb3a29ec284ec32ef2acfe09162a5914341d182bfc90d"
+        },
+        "tests::app::players.test::player_registration::rejects_igns_that_are_empty_too_long_or_contain_mentions": {
+          "file": "tests/app/players.test.ts",
+          "body_hash": "35146e8d7d12fe23f6810b6faa52393e622c86f731b25ac63a98b3a9eebcbdbc"
+        },
+        "tests::discord::players.test::player_commands::answers_registration_and_ign_changes_only_to_the_caller": {
+          "file": "tests/discord/players.test.ts",
+          "body_hash": "052eb59ffd0c42faf67c4eacf5b56b9ec5ea12c84817b6f9d9f685a7324afb60"
+        }
+      }
+    },
     "operation.app::report_error": {
       "signatures": {
         "src::app::errorReporter::ErrorReporter": {
@@ -155,6 +197,24 @@
         "tests::app::panels.test::persistent_panels::reports_a_failed_panel_and_recovers_it_from_the_outbox": {
           "file": "tests/app/panels.test.ts",
           "body_hash": "fd264a218bfa654e7d7d9874f9bfa0cb793a600f51e7de08fe40820225d128eb"
+        }
+      }
+    },
+    "operation.app::update_player_ign": {
+      "signatures": {
+        "src::app::players::updatePlayerIgn": {
+          "file": "src/app/players.ts",
+          "signature_hash": "8864521a5d3cfc3653d02354c688cfdedb183a32d49cac254e0d0524fbd043f7"
+        }
+      },
+      "verifier_symbols": {
+        "tests::app::players.test::player_registration::updates_only_the_ign_and_allows_duplicates": {
+          "file": "tests/app/players.test.ts",
+          "body_hash": "7a96613842e73397f85e7ee41302093885323b40e095336b828716d850474dce"
+        },
+        "tests::discord::players.test::player_commands::answers_registration_and_ign_changes_only_to_the_caller": {
+          "file": "tests/discord/players.test.ts",
+          "body_hash": "052eb59ffd0c42faf67c4eacf5b56b9ec5ea12c84817b6f9d9f685a7324afb60"
         }
       }
     },
@@ -255,6 +315,28 @@
         "tests::discord::customId.test::stateless_custom_id::round_trips_domain_action_id_and_arg": {
           "file": "tests/discord/customId.test.ts",
           "body_hash": "2cd7079fd5164e7dec9b7d24e138d3d59b23ef9bbc1f3bfe740fc3c34f81ff93"
+        }
+      }
+    },
+    "operation.discord::render_player_status": {
+      "signatures": {
+        "src::discord::players::renderPlayerStatus": {
+          "file": "src/discord/players.ts",
+          "signature_hash": "7f01be00ede675162d14fd1819a3192a97ddbaa60230daf569f0cdc5332e326e"
+        }
+      },
+      "verifier_symbols": {
+        "tests::discord::players.test::player_commands::shows_another_player_even_after_they_left_the_server": {
+          "file": "tests/discord/players.test.ts",
+          "body_hash": "d67f9b081bfb3242653f8c6854beb09652c9b089b0b17ebad67afdff3fae087c"
+        },
+        "tests::discord::players.test::player_commands::shows_exactly_the_seven_public_fields_and_no_disciplinary_state": {
+          "file": "tests/discord/players.test.ts",
+          "body_hash": "9540c8ed897878dcfc5a5ca1588113b36acf278c3892c4ce892a9676448a748b"
+        },
+        "tests::discord::players.test::player_commands::tells_only_the_caller_when_the_target_is_not_registered": {
+          "file": "tests/discord/players.test.ts",
+          "body_hash": "186371d08f7890848d8036d10fb3ca8e515ef347f69286f316d7c35e37560caa"
         }
       }
     },
