@@ -116,6 +116,8 @@ export async function bootstrap(): Promise<void> {
     .command(
       "admin penalty",
       createAdminPenaltyHandler((override) => setPenaltyLevel(dbHandle, override)),
+    )
+    .command(
       "admin rotation",
       createAdminRotationHandler((action) => runRotationAction({ dbHandle, outbox }, action)),
     )
