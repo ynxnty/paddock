@@ -83,3 +83,13 @@ jobs:
 
       - name: Build TypeScript
         run: pnpm build
+
+  containers:
+    name: Container Backup & Restore
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build, replicate, stop, and restore
+        run: tests/docker/verify.sh

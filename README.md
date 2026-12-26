@@ -5,6 +5,7 @@ Gran Turismo 7 (GT7) unofficial rating match platform built as a Discord Bot.
 ## Specification
 
 - System specification: [docs/gt7.md](./docs/gt7.md)
+- Production deployment, backup, and restore: [docs/deploy.md](./docs/deploy.md)
 
 ## Agent Skills Setup
 

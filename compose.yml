@@ -1,0 +1,66 @@
+name: paddock
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "5"
+
+x-litestream: &litestream
+  image: paddock-litestream
+  build:
+    context: .
+    target: litestream
+  env_file: .env.litestream
+  volumes:
+    - data:/data
+  logging: *logging
+
+services:
+  # Fetches the database from R2 when the volume is empty, such as on a new server. The bot does
+  # not start if this fails, so an outage cannot make it begin again with an empty database.
+  restore:
+    <<: *litestream
+    command: ["restore", "-if-db-not-exists", "-if-replica-exists", "/data/paddock.db"]
+    restart: "no"
+
+  litestream:
+    <<: *litestream
+    restart: unless-stopped
+    stop_grace_period: 30s
+    depends_on:
+      restore:
+        condition: service_completed_successfully
+
+  bot:
+    image: paddock-bot
+    build:
+      context: .
+      target: bot
+    init: true
+    restart: unless-stopped
+    # Longer than the timeouts in src/index.ts add up to (25s).
+    stop_grace_period: 30s
+    env_file: .env
+    environment:
+      DATABASE_PATH: /data/paddock.db
+      MAP_CONFIG_PATH: /config/map.yml
+    volumes:
+      - data:/data
+      # MAP_CONFIG_PATH in .env selects the file on the host.
+      - type: bind
+        source: ${MAP_CONFIG_PATH:-./map.yml}
+        target: /config/map.yml
+        read_only: true
+        bind:
+          create_host_path: false
+    logging: *logging
+    # Compose stops the bot before Litestream, so the last writes are still replicated.
+    depends_on:
+      restore:
+        condition: service_completed_successfully
+      litestream:
+        condition: service_started
+
+volumes:
+  data:

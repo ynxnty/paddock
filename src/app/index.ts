@@ -19,6 +19,7 @@ export {
 } from "./players.js";
 export type { DiscordGateway, PanelCourse, PanelView, RankedCourse } from "./ports.js";
 export { advanceMapRotation, type RotationReport, runRotationAction } from "./rotation.js";
+export { GracefulShutdown, type GracefulShutdownOptions } from "./shutdown.js";
 export { initializeDatabase } from "./startup.js";
 export {
   type CourseChoice,

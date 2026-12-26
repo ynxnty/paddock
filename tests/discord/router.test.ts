@@ -138,4 +138,25 @@ describe("interaction_router", () => {
     expect(early.replies).toHaveLength(1);
     expect(late.replies).toHaveLength(1);
   });
+
+  it("finishes_running_interactions_and_ignores_new_ones_when_stopped", async () => {
+    let release = () => {};
+    const blocked = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    router
+      .command("register", async () => {
+        await blocked;
+        calls.push("register");
+      })
+      .button("session:ready", "everyone", async () => void calls.push("ready"));
+
+    void router.handle(fakeInteraction("command", "register").interaction);
+    const stopped = router.stop().then(() => calls.push("stopped"));
+    await router.handle(fakeInteraction("button", "session:ready:7").interaction);
+    release();
+    await stopped;
+
+    expect(calls).toEqual(["register", "stopped"]);
+  });
 });

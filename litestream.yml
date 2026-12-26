@@ -1,0 +1,14 @@
+# ${...} comes from .env.litestream. Litestream reads the credentials from the environment itself.
+dbs:
+  - path: /data/paddock.db
+    replica:
+      type: s3
+      endpoint: ${R2_ENDPOINT}
+      bucket: ${R2_BUCKET}
+      path: ${R2_PATH}
+      region: auto
+
+# How far back `litestream restore -timestamp` can go.
+snapshot:
+  interval: 24h
+  retention: 168h

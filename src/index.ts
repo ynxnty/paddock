@@ -1,8 +1,10 @@
+import { setTimeout as delay } from "node:timers/promises";
 import pino from "pino";
 import {
   advanceMapRotation,
   decayPenalties,
   ErrorReporter,
+  GracefulShutdown,
   getPlayerStatus,
   initializeDatabase,
   listCourseChoices,
@@ -39,7 +41,9 @@ import {
   registerCommands,
 } from "./discord/index.js";
 
+// Together these must stay below stop_grace_period in compose.yml.
 const FATAL_REPORT_TIMEOUT_MS = 5_000;
+const SHUTDOWN_STEP_TIMEOUT_MS = 5_000;
 
 export async function bootstrap(): Promise<void> {
   const env = parseEnv(process.env);
@@ -56,20 +60,6 @@ export async function bootstrap(): Promise<void> {
     log: (error, message) => logger.error({ err: error }, message),
     notify: (content) => gateway.notifyAdminLog(content),
   });
-
-  process.on("unhandledRejection", (reason) => void errors.report("Unhandled rejection", reason));
-  // The bot cannot continue after these, so exit and let the supervisor restart it.
-  const exitAfterReport = (context: string, error: unknown): void => {
-    setTimeout(() => process.exit(1), FATAL_REPORT_TIMEOUT_MS);
-    void errors.report(context, error).finally(() => process.exit(1));
-  };
-  process.on("uncaughtException", (error) => exitAfterReport("Uncaught exception", error));
-  client.on("error", (error) => void errors.report("Discord client", error));
-  client.on("shardError", (error) => void errors.report("Discord connection", error));
-  // Emitted only for closes that discord.js does not reconnect from.
-  client.on("shardDisconnect", ({ code }) =>
-    exitAfterReport("Discord connection closed", new Error(`Close code ${code}`)),
-  );
 
   const panels = new PanelPublisher({
     dbHandle,
@@ -111,14 +101,17 @@ export async function bootstrap(): Promise<void> {
       },
       { name: "penalty decay", run: () => decayPenalties(dbHandle) },
       { name: "map rotation", run: () => advanceMapRotation(dbHandle) },
-      { name: "outbox", run: () => outbox.processDue() },
+      { name: "outbox", run: (stopSignal) => outbox.processDue(stopSignal) },
     ],
     onTaskError: (name, error) => void errors.report(`Polling worker: ${name}`, error),
   });
 
-  /** Runs side effects right away instead of at the next tick, without delaying the reply. */
+  /**
+   * Starts a tick now, so side effects follow without delaying the reply. Going through the worker
+   * lets the shutdown wait for them. If a tick is already running, the next one picks them up.
+   */
   const withEffects = <T>(result: T): T => {
-    void outbox.processDue();
+    void worker.runOnce();
     return result;
   };
   const router = new InteractionRouter({
@@ -176,14 +169,59 @@ export async function bootstrap(): Promise<void> {
     );
   client.on("interactionCreate", (interaction) => void router.handle(interaction));
 
+  const shutdown = new GracefulShutdown({
+    worker,
+    stopInteractions: () => router.stop(),
+    disconnectDiscord: () => client.destroy(),
+    dbHandle,
+    stepTimeoutMs: SHUTDOWN_STEP_TIMEOUT_MS,
+    onStepError: (step, error) => logger.error({ err: error, step }, "Shutdown step failed"),
+  });
+  const exitOnSignal = async (signal: NodeJS.Signals): Promise<void> => {
+    logger.info({ signal }, "Shutting down");
+    await shutdown.run();
+    logger.info("Shutdown complete");
+    process.exit(0);
+  };
+  process.on("SIGTERM", (signal) => void exitOnSignal(signal));
+  process.on("SIGINT", (signal) => void exitOnSignal(signal));
+
+  // The bot cannot continue after these, so exit and let the supervisor restart it.
+  const exitAfterReport = async (context: string, error: unknown): Promise<void> => {
+    // Report first: Staff can only be notified while the client is still logged in.
+    await Promise.race([errors.report(context, error), delay(FATAL_REPORT_TIMEOUT_MS)]);
+    await shutdown.run();
+    process.exit(1);
+  };
+  process.on("unhandledRejection", (reason) => void errors.report("Unhandled rejection", reason));
+  process.on("uncaughtException", (error) => void exitAfterReport("Uncaught exception", error));
+  client.on("error", (error) => void errors.report("Discord client", error));
+  client.on("shardError", (error) => void errors.report("Discord connection", error));
+  // Emitted only for closes that discord.js does not reconnect from, including our own shutdown.
+  client.on("shardDisconnect", ({ code }) => {
+    if (!shutdown.started) {
+      void exitAfterReport("Discord connection closed", new Error(`Close code ${code}`));
+    }
+  });
+
   client.once("clientReady", async (readyClient) => {
+    if (shutdown.started) {
+      return;
+    }
     logger.info({ user: readyClient.user.tag }, "Paddock Discord bot ready");
     outbox.recover();
     await worker.runOnce();
     worker.start();
   });
 
-  await client.login(env.DISCORD_TOKEN);
+  try {
+    await client.login(env.DISCORD_TOKEN);
+  } catch (error) {
+    // A signal during login aborts it; the shutdown exits the process itself.
+    if (!shutdown.started) {
+      throw error;
+    }
+  }
 }
 
 const isDirectExecution =
