@@ -10,6 +10,7 @@ export {
   updatePlayerIgn,
 } from "./players.js";
 export type { DiscordGateway, PanelCourse, PanelView } from "./ports.js";
+export { advanceMapRotation, type RotationReport, runRotationAction } from "./rotation.js";
 export { GracefulShutdown, type GracefulShutdownOptions } from "./shutdown.js";
 export { initializeDatabase } from "./startup.js";
 export { type PollingTask, PollingWorker, type PollingWorkerOptions } from "./worker.js";
