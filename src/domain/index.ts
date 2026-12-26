@@ -66,9 +66,11 @@ export {
   findTableIssues,
   PROOF_MAX_BYTES,
   type ProofImage,
+  parseStandings,
   type ResultProof,
   rankFinalStandings,
   reviseResult,
+  type StandingsProblems,
   type SubmissionEntry,
   type SubmissionStatus,
   type TableIssues,
@@ -83,6 +85,8 @@ export {
 } from "./timeAttack.js";
 export {
   approvalQuorum,
+  DISPUTE_RESOLUTIONS,
+  type DisputeResolution,
   formatPlayerId,
   isTerminalSessionState,
   type PenaltyLevel,

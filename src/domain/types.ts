@@ -24,6 +24,10 @@ export type PenaltyLevel = 0 | 1 | 2 | 3 | 4 | 5;
 export const REPORT_CATEGORIES = ["malicious", "unclean"] as const;
 export type ReportCategory = (typeof REPORT_CATEGORIES)[number];
 
+/** How Staff can settle a DISPUTED Session. */
+export const DISPUTE_RESOLUTIONS = ["finalize", "reopen", "void"] as const;
+export type DisputeResolution = (typeof DISPUTE_RESOLUTIONS)[number];
+
 export const TA_SUBMISSION_STATUSES = ["PENDING", "APPROVED", "REJECTED", "REVOKED"] as const;
 export type TaSubmissionStatus = (typeof TA_SUBMISSION_STATUSES)[number];
 

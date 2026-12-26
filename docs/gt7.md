@@ -139,7 +139,7 @@ courses:
 | **`ROOM_SETUP`** | **Host** が非公開ロビーを作成し、モーダルから **16桁のルームID** を入力すると参加者全員へ選出コース・周回数・ルームID Embed を通知し **`RACING`** へ遷移。 | **10分** | ルームID誤入力時は `ROOM_SETUP` 中および `RACING` 開始直後も **Host** が上書き修正可能。期限超過時は **`CANCELLED`** とし、**無応答だった Host のみ Penalty Level +1**（Discord障害で `ROOM_SETUP` の案内を一度も表示できなかった場合は加算しない）。**Host** 交代時は新しい **Host** のために10分を数え直す。変更要求の過半数は **Host** を除く参加者で数える。過半数の中止投票合意で **`CANCELLED`**（ペナルティなし）。 |
 | **`RACING`** | 全員入室・予選・グリッド整列・本番レースを実施。原則 **Host** の「レース終了・結果提出へ」押下で **`SUBMITTING`** へ遷移（ルームID発行から10分経過後は **Host** 以外の参加者の過半数でも遷移可）。 | **60分** | 60分超過時は自動削除せず **`DISPUTED`** へ遷移し **Staff** へ通知。ロビー破綻時は参加者1名（理由モーダル付き）で **`DISPUTED`** へ遷移可能。 |
 | **`SUBMITTING`** | 各自がセレクトメニュー（1〜N位）で自己申告し、**Result Proof** 提出（最低1枚）と **Submission Approval** を行う。定足数（`floor(N/2)+1`）の承認達成でレート計算・**DNF** 処罰反映・履歴保存を行い **`COMPLETED`** へ遷移。 | **30分** | 30分超過時は自動削除せず **`DISPUTED`** へ遷移し **Staff** へ通知。参加者1名（理由モーダル付き）の「異議申し立て」押下で **`DISPUTED`** へ遷移。 |
-| **`DISPUTED`** | スレッド自動削除タイマーを停止し、**Player** の順位変更・承認をロックして `STAFF_ROLE_ID` へメンション通知。**Staff** の `/admin session-resolve` 実行まで待機。 | なし（手動解決まで保持） | `finalize` → **`COMPLETED`**（確定順位でレート計算＋**DNF** ペナルティ）<br>`reopen` → **`SUBMITTING`**（承認を0リセットしタイマー再設定）<br>`void` → **`CANCELLED`**（レート変動なし・ペナルティなし） |
+| **`DISPUTED`** | スレッド自動削除タイマーを停止し、**Player** の順位変更・**DNF** 指定・承認をロックして、`ADMIN_LOG_CHANNEL_ID` で `STAFF_ROLE_ID` へメンション通知（異議申し立ての場合は申立人と理由を含む）。**Result Proof** の提出は引き続き受け付ける。**Staff** の `/admin session-resolve` 実行まで待機。 | なし（手動解決まで保持） | `finalize` → **`COMPLETED`**（**Staff** が指定した順位でレート計算＋**DNF** ペナルティ。**Result Proof** 1枚以上と完走者1名以上が必要）<br>`reopen` → **`SUBMITTING`**（承認を0リセットしタイマー再設定）<br>`void` → **`CANCELLED`**（レート変動なし・ペナルティなし） |
 | **`COMPLETED`** | 終端状態。結果 Embed をスレッドへ投稿。 | **20分**（スレッド削除猶予） | 完了から20分経過後、ポーリングワーカーがプライベートスレッドを自動削除する。 |
 | **`CANCELLED`** | 終端状態（レート変動なし）。 | 即時〜短時間（5分） | 案内表示後にプライベートスレッドを自動削除する。 |
 
@@ -149,7 +149,7 @@ courses:
 * **`REQ-SESSION-04` Result Proof 提出と永続アーカイブ**：`/session proof` で画像（PNG / JPEG / WebP・10MB以下、MIMEと拡張子の両方を検証）を提出する。受理した画像はスレッド内の全員に表示し、最新の1枚を申告表 Embed にも載せる。提出時（または `COMPLETED` 時）に Bot は画像を `PROOF_ARCHIVE_CHANNEL_ID` へセッションID付きで転載し、スレッド自動削除後も証跡を永続化する。
 * **`INV-SESSION-02` 結果確定バリデーション**：全N名分の順位または **DNF** が揃い、完走者の順位に重複・欠番（`1..K` の連番）がなく、かつ **Result Proof** が1枚以上登録されている状態でのみ **Submission Approval** の押下および完了を許可する。
 * **`INV-SESSION-03` 変更時の全承認リセット**：順位申告または **DNF** 状態が1件でも変更された瞬間、既存の **Submission Approval** は全員分 0 件にリセットする。
-* **`INV-SESSION-04` DNF 者の承認制限と大量 DNF 時のエスカレーション**：**DNF** 状態の **Player** は **Submission Approval** を行えない。また、**DNF** が半数以上となり有効完走者が定足数（`floor(N/2)+1`）未満となった場合は、その時点で自動確定せず **`DISPUTED`** へ遷移させて **Staff** の確認を求める。
+* **`INV-SESSION-04` DNF 者の承認制限と大量 DNF 時のエスカレーション**：**DNF** 状態の **Player** は **Submission Approval** を行えない。また、**DNF** が半数以上となり有効完走者が定足数（`floor(N/2)+1`）未満となった場合は、その時点で自動確定せず **`DISPUTED`** へ遷移させて **Staff** の確認を求める。`reopen` 後もこの状態が残っている間は、新たな **DNF** 指定だけが再び **`DISPUTED`** へ遷移させ、順位の申告（**DNF** の解除）では遷移させない。
 
 ### 4.4 レーティング計算（OpenSkill）
 
@@ -210,7 +210,7 @@ courses:
 | `/report submit` | 登録済（当事者） | `session_id`, `target_id`, `category`, `video_url` | 完了48時間以内の **Session** における違反を証拠動画付きで通報する |
 | `/admin setup` | **Staff** | なし | キュー・ローテーション・TA ランキングの永続 Embed を設置・再生成する |
 | `/admin rotation` | **Staff** | `action` (`view` / `reroll`) | ローテーション確認または緊急時の手動再抽選を行う |
-| `/admin session-resolve` | **Staff** | `session_id`, `action` (`finalize` / `reopen` / `void`), `[ranks]` | `DISPUTED` 中の **Session** の強制確定・差し戻し・無効化を行う |
+| `/admin session-resolve` | **Staff** | `session_id`, `action` (`finalize` / `reopen` / `void`), `[ranks]` | `DISPUTED` 中の **Session** の強制確定・差し戻し・無効化を行い、操作を `ADMIN_LOG_CHANNEL_ID` へ記録する。`finalize` では `ranks` が必須で、全参加者の **Player ID** を1位から順に並べ、**DNF** は `DNF` の後に続ける（例：`P0003 P0001 DNF P0002`） |
 | `/admin penalty` | **Staff** | `target_id`, `level` (0–5), `[reason]` | **Penalty Level** の手動設定（制限期限・減衰起点も連動更新） |
 | `/admin ta-revoke` | **Staff** | `record_id`, `[reason]` | 承認済み **Time Attack Record** を取り消し **Record Holder** を再計算する |
 

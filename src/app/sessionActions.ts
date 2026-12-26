@@ -109,16 +109,21 @@ export function cancelSession(db: PaddockDatabase, sessionId: number, now: numbe
   enterState(db, sessionId, "CANCELLED", now + CANCELLED_THREAD_GRACE_MS, now);
 }
 
-/** Hands the Session over to Staff. `cause` completes the sentence "〜ため、DISPUTEDになりました". */
+/**
+ * Hands the Session over to Staff. `cause` completes the sentence "〜ため、DISPUTEDになりました".
+ * `reason` is what a Player wrote about it.
+ */
 export function disputeSession(
   db: PaddockDatabase,
   { id, threadId }: SessionRecord,
   cause: string,
   now: number,
+  reason?: string,
 ): void {
   enterState(db, id, "DISPUTED", null, now);
   const thread = threadId === null ? "" : `\nスレッド: <#${threadId}>`;
-  const content = `Session #${id} は、${cause}ため、DISPUTEDになりました。確認してください。${thread}`;
+  const explanation = reason === undefined ? "" : `\n理由: ${reason}`;
+  const content = `Session #${id} は、${cause}ため、DISPUTEDになりました。確認してください。${thread}${explanation}`;
   enqueueEffect(db, { type: "notify_staff", content }, now);
 }
 

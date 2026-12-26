@@ -5,12 +5,14 @@ import {
   advanceMatchmaking,
   advanceSessions,
   approveResults,
+  checkDispute,
   checkRoomIdEntry,
   confirmReady,
   decayPenalties,
   declareRank,
   declineHost,
   ErrorReporter,
+  fileDispute,
   findSessionHistory,
   finishRace,
   GracefulShutdown,
@@ -25,6 +27,7 @@ import {
   proposeDnf,
   registerPlayer,
   requestHostChange,
+  resolveDispute,
   reviewTimeAttack,
   revokeTimeAttack,
   runRotationAction,
@@ -52,6 +55,8 @@ import {
   createCourseVoteHandler,
   createDiscordClient,
   createDiscordGateway,
+  createDisputeButtonHandler,
+  createDisputeModalHandler,
   createDnfHandler,
   createFinishRaceHandler,
   createHistoryPageHandler,
@@ -68,6 +73,7 @@ import {
   createSessionHistoryHandler,
   createSessionProofHandler,
   createSessionReadyHandler,
+  createSessionResolveHandler,
   createStatusHandler,
   createTaApproveHandler,
   createTaRejectHandler,
@@ -277,6 +283,26 @@ export async function bootstrap(): Promise<void> {
       "everyone",
       createApproveHandler((sessionId, userId) =>
         withEffects(approveResults(dbHandle, sessionId, userId)),
+      ),
+    )
+    .button(
+      "session:dispute",
+      "everyone",
+      createDisputeButtonHandler((sessionId, userId) =>
+        withEffects(checkDispute(dbHandle, sessionId, userId)),
+      ),
+    )
+    .modal(
+      "session:dispute",
+      "everyone",
+      createDisputeModalHandler((sessionId, userId, reason) =>
+        withEffects(fileDispute(dbHandle, sessionId, userId, reason)),
+      ),
+    )
+    .command(
+      "admin session-resolve",
+      createSessionResolveHandler((resolution) =>
+        withEffects(resolveDispute(dbHandle, resolution)),
       ),
     )
     .command(

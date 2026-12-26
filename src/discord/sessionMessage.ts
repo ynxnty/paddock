@@ -26,8 +26,11 @@ const CANCELLATION_TEXTS: Record<CancellationReason, string> = {
   majority_vote: "過半数が中止に同意したため、このSessionを中止しました。",
   no_host: "Hostを引き受けるPlayerがいないため、このSessionを中止しました。",
   room_timeout: "時間内にルームIDが入力されなかったため、このSessionを中止しました。",
-  voided: "このSessionは中止されました。",
+  voided: "Staffの判断により、このSessionは無効になりました。MMRとPenalty Levelは変わりません。",
 };
+
+const DISPUTE_HINT =
+  "ロビーの破綻や順位の食い違いを参加者だけで解決できない場合は、「異議申し立て」からStaffに確認を依頼してください。";
 
 type Row = ActionRowBuilder<MessageActionRowComponentBuilder>;
 
@@ -52,7 +55,9 @@ export function renderSessionMessage(view: SessionView): SessionMessage {
   embed.addFields({ name: hasResults(view) ? "結果" : "参加者", value: formatParticipants(view) });
   if (view.state === "SUBMITTING") {
     embed.addFields({ name: "提出状況", value: formatProgress(view) });
-    // Next to the table, because the Players have to compare the two before they approve.
+  }
+  if (view.state === "SUBMITTING" || view.state === "DISPUTED") {
+    // Next to the table, because Players and Staff have to compare the two before they settle it.
     embed.setImage(view.submission.latestProofUrl);
   }
   return {
@@ -74,7 +79,7 @@ function describe(view: SessionView): string {
     case "ROOM_SETUP":
       return `コースが決まりました。${host} は${deadline}GT7で非公開ロビーを作成し、「ルームIDを入力」から16桁のルームIDを共有してください。`;
     case "RACING":
-      return `ルームIDを使って入室し、レースを始めてください。\nレースが終わったら、${host} が「レース終了・結果提出へ」を押してください。ルームIDの発行から${HOST_ONLY_FINISH_MS / MINUTE_MS}分後以降は、Host以外の過半数でも進められます。`;
+      return `ルームIDを使って入室し、レースを始めてください。\nレースが終わったら、${host} が「レース終了・結果提出へ」を押してください。ルームIDの発行から${HOST_ONLY_FINISH_MS / MINUTE_MS}分後以降は、Host以外の過半数でも進められます。\n${DISPUTE_HINT}`;
     case "SUBMITTING":
       return [
         `レースが終了しました。${deadline}結果を確定してください。`,
@@ -82,9 +87,10 @@ function describe(view: SessionView): string {
         "2. `/session proof` で最終リザルト画面の画像を1枚以上提出する。",
         "3. 全員分がそろったら、内容を確認して「結果を承認」を押す。順位かDNFが変わると、承認は全員分やり直しです。",
         `切断や無応答のPlayerは「DNFにする」から選んでください。${host} が選ぶとすぐに、ほかの参加者は過半数の投票で反映されます。本人が順位を選び直すと解除されます。`,
+        DISPUTE_HINT,
       ].join("\n");
     case "DISPUTED":
-      return "Staffが確認しています。対応が終わるまでお待ちください。このスレッドは削除されません。";
+      return "Staffが確認しています。対応が終わるまでお待ちください。順位、DNF、承認は変更できませんが、`/session proof` での画像の提出は受け付けます。このスレッドは、Staffの対応が終わるまで削除されません。";
     case "COMPLETED": {
       const deletion = view.expiresAt === null ? "" : `${relativeTime(view.expiresAt)} に`;
       return `結果が確定しました。このスレッドは${deletion}削除されます。`;
@@ -144,7 +150,9 @@ function displayOrder({ declaredRank, isDnf }: SessionViewParticipant): number {
 function formatResult(view: SessionView, entry: SessionViewParticipant): string {
   const { declaredRank, isDnf, dnfVotes, approved, mmr } = entry;
   const result = isDnf ? "DNF" : declaredRank === null ? "未入力" : `${declaredRank}位`;
-  const line = `**${result}** ${mention(entry.discordUserId)}`;
+  // Staff have to type these to finalize the Session.
+  const id = view.state === "DISPUTED" ? ` ${formatPlayerId(entry.playerId)}` : "";
+  const line = `**${result}**${id} ${mention(entry.discordUserId)}`;
   if (mmr !== null) {
     return `${line} ${formatMmrChange(mmr)}`;
   }
@@ -161,7 +169,7 @@ export function formatMmrChange({ before, after }: MmrChange): string {
   return `${before} → ${after}（${change < 0 ? "" : "+"}${change}）`;
 }
 
-function formatProgress({ submission }: SessionView): string {
+function formatProgress({ submission, participants }: SessionView): string {
   const { proofCount, duplicateRanks, missingRanks, isApprovable, approval } = submission;
   const undeclaredCount = submission.undeclaredPlayerIds.length;
   const lines: string[] = [];
@@ -174,6 +182,9 @@ function formatProgress({ submission }: SessionView): string {
   // While ranks are still coming in, a gap is nothing to act on.
   if (undeclaredCount === 0 && missingRanks.length > 0) {
     lines.push(`⚠️ 該当者がいない順位: ${formatRanks(missingRanks)}`);
+  }
+  if (participants.filter((entry) => !entry.isDnf).length < approval.needed) {
+    lines.push(`⚠️ 完走者が${approval.needed}人未満（このままではStaffの確認が必要です）`);
   }
   lines.push(proofCount === 0 ? "⚠️ Result Proofが未提出" : `Result Proof: ${proofCount}枚`);
   lines.push(
@@ -216,6 +227,7 @@ function controls(view: SessionView): Row[] {
       .setCustomId(sessionCustomId(action, sessionId))
       .setLabel(label)
       .setStyle(style);
+  const disputeButton = () => button("dispute", "異議申し立て", ButtonStyle.Danger);
   const beforeRace = () =>
     row(
       button("host_decline", "Hostを辞退", ButtonStyle.Secondary),
@@ -239,18 +251,21 @@ function controls(view: SessionView): Row[] {
             ButtonStyle.Primary,
           ),
           button("room_modal", "ルームIDを修正", ButtonStyle.Secondary),
+          disputeButton(),
         ),
       ];
     case "SUBMITTING":
       return [
         row(rankMenu(view)),
-        row(dnfMenu(view)),
+        // A reopened Session may have nobody left to mark, and Discord rejects an empty menu.
+        ...(view.participants.every((entry) => entry.isDnf) ? [] : [row(dnfMenu(view))]),
         row(
           button(
             "approve",
             `結果を承認${tally(view.submission.approval)}`,
             ButtonStyle.Success,
           ).setDisabled(!view.submission.isApprovable),
+          disputeButton(),
         ),
       ];
     default:
@@ -267,7 +282,6 @@ function rankMenu({ sessionId, participants }: SessionView): StringSelectMenuBui
     );
 }
 
-/** Never empty: with only DNFs left, the Session would no longer be in SUBMITTING. */
 function dnfMenu({ sessionId, participants }: SessionView): StringSelectMenuBuilder {
   return new StringSelectMenuBuilder()
     .setCustomId(sessionCustomId("dnf_proxy", sessionId))

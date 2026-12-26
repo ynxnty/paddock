@@ -113,7 +113,7 @@ function proofRefusal(outcome: Exclude<SubmitProofResult["outcome"], "submitted"
     case "not_a_session_thread":
       return "このコマンドは、Sessionのスレッド内で実行してください。";
     case "closed":
-      return "Result Proofは、レース終了後の結果提出中のみ受け付けます。";
+      return "Result Proofは、レース終了後の結果提出中か、Staffの確認中のみ受け付けます。";
     default:
       return denialMessage(outcome);
   }
