@@ -3,7 +3,7 @@ import type { TaSubmission, TaSubmissionStatus } from "../../domain/index.js";
 import type { PaddockDatabase } from "../connection.js";
 import { courses, players, taSubmissions } from "../schema.js";
 
-export interface RankedRecord {
+interface RankedRecord {
   discordUserId: string;
   ign: string;
   timeMs: number;

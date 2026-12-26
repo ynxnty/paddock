@@ -1,5 +1,6 @@
 import {
   type DatabaseHandle,
+  enqueueEffect,
   findPlayer,
   findPublicPlayerProfile,
   getActiveSeasonId,
@@ -71,12 +72,20 @@ export function updatePlayerIgn(
   { sqlite, db }: DatabaseHandle,
   discordUserId: string,
   ignInput: string,
+  now: number = Date.now(),
 ): UpdateIgnResult {
   const ign = normalizeIgn(ignInput);
   if (ign === null) {
     return { outcome: "invalid_ign" };
   }
-  const player = runImmediateTransaction(sqlite, () => updateIgn(db, discordUserId, ign));
+  const player = runImmediateTransaction(sqlite, () => {
+    const updated = updateIgn(db, discordUserId, ign);
+    if (updated !== undefined) {
+      // The TA ranking panel lists Players by IGN.
+      enqueueEffect(db, { type: "update_embed", panelKey: "ta_ranking" }, now);
+    }
+    return updated;
+  });
   return player === undefined
     ? { outcome: "not_registered" }
     : { outcome: "updated", playerId: formatPlayerId(player.id), ign: player.ign };

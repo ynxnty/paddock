@@ -33,7 +33,6 @@ export {
   formatLapTime,
   normalizeYouTubeUrl,
   parseLapTime,
-  type SubmissionObstacle,
   type TaSubmission,
 } from "./timeAttack.js";
 export {

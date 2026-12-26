@@ -73,7 +73,7 @@ function readVideoId(url: URL): string | null {
   return id && /^[\w-]{11}$/.test(id) ? id : null;
 }
 
-export type SubmissionObstacle = "banned" | "already_pending" | "not_faster";
+type SubmissionObstacle = "banned" | "already_pending" | "not_faster";
 
 /** Why a Player may not submit this time for a Course (INV-TA-01, INV-TA-02), or null if they may. */
 export function findSubmissionObstacle(candidate: {

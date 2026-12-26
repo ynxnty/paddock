@@ -378,17 +378,25 @@
           "file": "tests/app/timeAttack.test.ts",
           "body_hash": "859697cf3b4d4a6afc6ee46e33da14d83d1dde79b1db12f86fc80e1c8da940c6"
         },
+        "tests::app::timeAttack.test::time_attack::shows_a_changed_ign_in_the_ranking": {
+          "file": "tests/app/timeAttack.test.ts",
+          "body_hash": "fecd45de002f74b92ad5541747ee8cbb4bb488987f9e052874b6350abcef8003"
+        },
         "tests::app::timeAttack.test::time_attack::tells_the_player_the_result_and_the_rejection_reason": {
           "file": "tests/app/timeAttack.test.ts",
           "body_hash": "84e20e1750bd00951b7f50109ddd49317ec0546c97fe7321ad1029895b02edb8"
         },
         "tests::discord::gateway.test::discord_gateway::moves_the_record_holder_role_from_every_other_member_to_the_holder": {
           "file": "tests/discord/gateway.test.ts",
-          "body_hash": "6b17d71f8ab63b861f77cab57668efbe52acab8f1d23f3d15b445bbc0eb3fdab"
+          "body_hash": "97eed920e427dbd8a862632576452601c5b4e05dad13c6d3afa4deb4a8ade7c2"
         },
         "tests::discord::gateway.test::discord_gateway::posts_a_time_attack_submission_to_the_approval_channel": {
           "file": "tests/discord/gateway.test.ts",
           "body_hash": "69cea71e5ce3b11f9c9381500380fc13f4ccdad551505b39a4586220121f2d3d"
+        },
+        "tests::discord::gateway.test::discord_gateway::takes_the_role_from_the_previous_holder_before_discord_js_has_cached_it": {
+          "file": "tests/discord/gateway.test.ts",
+          "body_hash": "3369f8a1440bf511fdc70247c2a0ae59ebe8e565f86cc7d24a41cd2117240e92"
         },
         "tests::discord::panels.test::panel_rendering::renders_the_ta_ranking_panel_for_current_courses_and_without_rotation": {
           "file": "tests/discord/panels.test.ts",
@@ -510,7 +518,7 @@
         },
         "src::app::timeAttack::submitTimeAttack": {
           "file": "src/app/timeAttack.ts",
-          "signature_hash": "688ca6e10d82571d493fc0c56f0244c38e8b586881756b5bed0a99d5ba9d1eee"
+          "signature_hash": "936f9301de1c7949520412b2e84ce8f8b191b3dbaeafb9f141176a9855b5d7ba"
         }
       },
       "verifier_symbols": {
@@ -536,7 +544,7 @@
         },
         "tests::discord::timeAttack.test::ta_submit_command::passes_the_input_on_and_confirms_only_to_the_player": {
           "file": "tests/discord/timeAttack.test.ts",
-          "body_hash": "c9765951ff4a86fa8a7ab5ba3a3e7bab28a0118a348b3ce3c991fc7ef292b505"
+          "body_hash": "b5127c8d1629d09e95357b20896adb3284beeadc4cb9fa6fcd2e913e36f05c85"
         },
         "tests::discord::timeAttack.test::ta_submit_command::suggests_at_most_25_courses": {
           "file": "tests/discord/timeAttack.test.ts",
@@ -564,7 +572,7 @@
       "signatures": {
         "src::app::players::updatePlayerIgn": {
           "file": "src/app/players.ts",
-          "signature_hash": "8864521a5d3cfc3653d02354c688cfdedb183a32d49cac254e0d0524fbd043f7"
+          "signature_hash": "8948b4bacb0f5455a21f69200ff196e461a11c09a62541bcd28842fe3187cb97"
         }
       },
       "verifier_symbols": {

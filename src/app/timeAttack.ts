@@ -29,8 +29,7 @@ export interface CourseChoice {
 
 export interface TimeAttackEntry {
   discordUserId: string;
-  /** Course ID, which the command's suggestions fill in. */
-  course: string;
+  courseId: string;
   time: string;
   videoUrl: string;
 }
@@ -78,7 +77,7 @@ export function listCourseChoices({ db }: DatabaseHandle, text: string): CourseC
 
 export function submitTimeAttack(
   { sqlite, db }: DatabaseHandle,
-  { discordUserId, course: courseId, time, videoUrl: videoInput }: TimeAttackEntry,
+  { discordUserId, courseId, time, videoUrl: videoInput }: TimeAttackEntry,
   now: number = Date.now(),
 ): SubmitTimeAttackResult {
   const timeMs = parseLapTime(time);

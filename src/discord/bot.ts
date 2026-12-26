@@ -25,6 +25,12 @@ export function createDiscordGateway(client: Client, env: EnvConfig): DiscordGat
     return channel;
   }
 
+  /**
+   * The member each Record Holder role was last given to. discord.js lists them in `role.members`
+   * only after a gateway event, which may arrive later than the next sync.
+   */
+  const lastHolders = new Map<string, string>();
+
   return {
     async deleteThread(threadId) {
       await ignoreApiError(RESTJSONErrorCodes.UnknownChannel, async () => {
@@ -44,16 +50,26 @@ export function createDiscordGateway(client: Client, env: EnvConfig): DiscordGat
       if (role === null) {
         throw new Error(`Record Holder role ${roleId} does not exist`);
       }
-      for (const member of [...role.members.values()]) {
-        if (member.id !== holderDiscordId) {
-          await ignoreApiError(RESTJSONErrorCodes.UnknownMember, () => member.roles.remove(roleId));
-        }
+      const formerHolderIds = new Set([...role.members.values()].map((member) => member.id));
+      const lastHolder = lastHolders.get(roleId);
+      if (lastHolder !== undefined) {
+        formerHolderIds.add(lastHolder);
+      }
+      if (holderDiscordId !== null) {
+        formerHolderIds.delete(holderDiscordId);
+      }
+      for (const memberId of formerHolderIds) {
+        await ignoreApiError(RESTJSONErrorCodes.UnknownMember, async () => {
+          const member = await guild.members.fetch(memberId);
+          await member.roles.remove(roleId);
+        });
       }
       if (holderDiscordId !== null) {
         await ignoreApiError(RESTJSONErrorCodes.UnknownMember, async () => {
           const holder = await guild.members.fetch(holderDiscordId);
           await holder.roles.add(roleId);
         });
+        lastHolders.set(roleId, holderDiscordId);
       }
     },
     async notifyUserOrFallback(discordUserId, content) {

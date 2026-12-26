@@ -50,7 +50,6 @@ export {
   findTaSubmission,
   insertTaSubmission,
   listCourseRanking,
-  type RankedRecord,
   saveTaReview,
   saveTaRevocation,
 } from "./repositories/timeAttacks.js";

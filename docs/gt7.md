@@ -169,7 +169,7 @@ courses:
   * **却下**：理由入力モーダルを表示し、提出者へ却下理由を通知する（DM → 失敗時 `NOTIFICATION_CHANNEL_ID` フォールバック）。
 * **`REQ-TA-03` ランキング表示**：`TA_RANKING_CHANNEL_ID` の永続 Embed には、**現行ローテーション（今週スロット）の3 Course のみ** について、各コース上位 `TA_RANKING_LIMIT` 位（デフォルト10位）を表示・自動更新する。ランキングは **Player** ごとのコース別自己ベスト（最速承認記録）のみを集計し、過去承認記録は監査履歴として DB に保持する。
 * **`REQ-TA-04` コース別 Record Holder ロール同期**：各 **Course** の最速 **Time Attack Record** 保持者（ミリ秒完全一致の同タイムは **提出先着優先**）に対し、`map.yml` で定義された当該コースの `record_holder_role_id` を自動付与し、旧保持者からは自動剥奪する。
-* **`REQ-TA-05` 記録の事後取消（`/admin ta-revoke`）**：**Staff** が承認済み記録を取り消した場合、対象レコードを無効化し、当該コースのランキングおよびコース別 **Record Holder** ロールを即時再計算・再同期する。
+* **`REQ-TA-05` 記録の事後取消（`/admin ta-revoke`）**：**Staff** が承認済み記録を取り消した場合、対象レコードを無効化し、当該コースのランキングおよびコース別 **Record Holder** ロールを即時再計算・再同期する。提出者へは理由とともに個別通知し、操作を `ADMIN_LOG_CHANNEL_ID` へ記録する。
 * **`INV-TA-01` スパム・非更新提出の防止**：同一 **Player** × 同一 **Course** で承認待ち（`PENDING`）の提出が存在する場合、または自身の既存承認済み自己ベスト以上の遅いタイム（`submitted_ms >= best_approved_ms`）の提出は拒否する。
 * **`INV-TA-02` BAN 時の TA 扱い**：**Penalty Level 5（無期限BAN）** の **Player** は新規 `/ta submit` を拒否する。既存承認済み記録の自動削除は行わず、必要時のみ `/admin ta-revoke` で取り消す。
 

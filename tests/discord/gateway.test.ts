@@ -93,18 +93,38 @@ describe("discord_gateway", () => {
 
   it("moves_the_record_holder_role_from_every_other_member_to_the_holder", async () => {
     const roleOwners = new Set(["old", "older"]);
-    fetchMember = async (id) => ({ id, roles: { add: async () => void roleOwners.add(id) } });
-    roleMembers = () =>
-      [...roleOwners].map((id) => ({
-        id,
-        roles: { remove: async () => void roleOwners.delete(id) },
-      }));
+    fetchMember = async (id) => ({
+      id,
+      roles: {
+        add: async () => void roleOwners.add(id),
+        remove: async () => void roleOwners.delete(id),
+      },
+    });
+    roleMembers = () => [...roleOwners].map((id) => ({ id }));
 
     await gateway().syncRecordHolderRole("r", "new");
     expect([...roleOwners]).toEqual(["new"]);
 
     await gateway().syncRecordHolderRole("r", null);
     expect([...roleOwners]).toEqual([]);
+  });
+
+  it("takes_the_role_from_the_previous_holder_before_discord_js_has_cached_it", async () => {
+    const roleOwners = new Set<string>();
+    fetchMember = async (id) => ({
+      id,
+      roles: {
+        add: async () => void roleOwners.add(id),
+        remove: async () => void roleOwners.delete(id),
+      },
+    });
+    // discord.js lists a new role member only after the gateway event arrives.
+    roleMembers = () => [];
+    const discord = gateway();
+
+    await discord.syncRecordHolderRole("r", "first");
+    await discord.syncRecordHolderRole("r", "second");
+    expect([...roleOwners]).toEqual(["second"]);
   });
 
   it("skips_a_departed_record_holder_but_surfaces_other_errors", async () => {

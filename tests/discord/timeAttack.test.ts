@@ -95,7 +95,7 @@ describe("ta_submit_command", () => {
       timeMs: 114_321,
     });
     expect(entries).toEqual([
-      { discordUserId: "staff", course: "spa", time: "1:54.321", videoUrl: "url" },
+      { discordUserId: "staff", courseId: "spa", time: "1:54.321", videoUrl: "url" },
     ]);
     expect(reply?.flags).toBe(MessageFlags.Ephemeral);
     expect(reply?.content).toMatch(/スパ.*1:54\.321/);

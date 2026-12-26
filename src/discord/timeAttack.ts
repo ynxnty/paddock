@@ -57,7 +57,7 @@ export function createTaSubmitHandler(
   return async (interaction) => {
     const result = submit({
       discordUserId: interaction.user.id,
-      course: interaction.options.getString("course", true),
+      courseId: interaction.options.getString("course", true),
       time: interaction.options.getString("time", true),
       videoUrl: interaction.options.getString("video_url", true),
     });

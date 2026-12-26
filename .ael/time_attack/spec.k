@@ -93,6 +93,7 @@ impl.Bind(ref.component("app").operation("review_or_revoke_time_attack")) {
     verified_by = [
         impl.symbol("time_attack::ranks_each_players_personal_best_and_keeps_the_full_history"),
         impl.symbol("time_attack::limits_the_ranking_and_follows_the_current_rotation"),
+        impl.symbol("time_attack::shows_a_changed_ign_in_the_ranking"),
         impl.symbol("time_attack::gives_the_record_holder_role_to_the_earliest_submission_of_the_fastest_time"),
         impl.symbol("time_attack::tells_the_player_the_result_and_the_rejection_reason"),
         impl.symbol("time_attack::applies_only_the_first_of_two_reviews"),
@@ -101,6 +102,7 @@ impl.Bind(ref.component("app").operation("review_or_revoke_time_attack")) {
         impl.symbol("time_attack::revokes_only_approved_records_and_only_once"),
         impl.symbol("discord_gateway::posts_a_time_attack_submission_to_the_approval_channel"),
         impl.symbol("discord_gateway::moves_the_record_holder_role_from_every_other_member_to_the_holder"),
+        impl.symbol("discord_gateway::takes_the_role_from_the_previous_holder_before_discord_js_has_cached_it"),
         impl.symbol("ta_review::shows_staff_the_evidence_with_buttons_only_while_pending"),
         impl.symbol("ta_review::approves_and_replaces_the_buttons_with_the_result"),
         impl.symbol("ta_review::refreshes_the_message_and_tells_staff_when_someone_else_reviewed_first"),

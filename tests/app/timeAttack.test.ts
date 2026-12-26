@@ -9,6 +9,7 @@ import {
   revokeTimeAttack,
   setPenaltyLevel,
   submitTimeAttack,
+  updatePlayerIgn,
 } from "../../src/app/index.js";
 import { type DatabaseHandle, saveRotationWeek, schema } from "../../src/db/index.js";
 import { FakeDiscord, openInitializedDatabase, TEST_COURSES } from "../support/app.js";
@@ -41,7 +42,7 @@ describe("time_attack", () => {
   const rotateTo = (courseIds: string[]) =>
     saveRotationWeek(handle.db, "current", { weekStartJst: "2026-12-21", courseIds }, now);
   const submit = (discordUserId: string, time: string, course = "spa", videoUrl = VIDEO) =>
-    submitTimeAttack(handle, { discordUserId, course, time, videoUrl }, ++now);
+    submitTimeAttack(handle, { discordUserId, courseId: course, time, videoUrl }, ++now);
   const approve = (submissionId: number) =>
     reviewTimeAttack(
       handle,
@@ -213,6 +214,14 @@ describe("time_attack", () => {
     record(CAROL, "1:59.000", "monza");
     await deliver();
     expect(ranking()?.[0]).toEqual(["Course monza", "Carol 119000"]);
+  });
+
+  it("shows_a_changed_ign_in_the_ranking", async () => {
+    record(ALICE, "1:54.321");
+    await deliver();
+    updatePlayerIgn(handle, ALICE, "Alice2", ++now);
+    await deliver();
+    expect(ranking()?.[0]).toEqual(["Course spa", "Alice2 114321"]);
   });
 
   it("gives_the_record_holder_role_to_the_earliest_submission_of_the_fastest_time", async () => {
