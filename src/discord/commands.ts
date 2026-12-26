@@ -6,10 +6,19 @@ import {
   SlashCommandBuilder,
 } from "discord.js";
 import type { EnvConfig } from "../config/index.js";
-import { IGN_MAX_LENGTH, REPORT_CATEGORIES, type ReportCategory } from "../domain/index.js";
+import {
+  DISPUTE_RESOLUTIONS,
+  type DisputeResolution,
+  IGN_MAX_LENGTH,
+  REPORT_CATEGORIES,
+  type ReportCategory,
+} from "../domain/index.js";
 
 /** Keeps notices that quote the reason below the 2000-character limit of a message. */
 export const REASON_MAX_LENGTH = 1000;
+
+/** Fits the Player IDs of a full Session, and keeps replies that quote them within the limit. */
+const RANKS_MAX_LENGTH = 500;
 
 export type AccessLevel = "everyone" | "staff";
 
@@ -34,6 +43,12 @@ export type CommandPath = keyof typeof COMMAND_ACCESS;
 export const REPORT_CATEGORY_LABELS: Record<ReportCategory, string> = {
   malicious: "悪質妨害",
   unclean: "意図しない不注意接触",
+};
+
+const DISPUTE_RESOLUTION_LABELS: Record<DisputeResolution, string> = {
+  finalize: "確定",
+  reopen: "差し戻し",
+  void: "無効化",
 };
 
 export function buildCommandPayloads(): RESTPostAPIChatInputApplicationCommandsJSONBody[] {
@@ -182,13 +197,19 @@ export function buildCommandPayloads(): RESTPostAPIChatInputApplicationCommandsJ
               .setDescription("解決方法")
               .setRequired(true)
               .addChoices(
-                { name: "確定 (finalize)", value: "finalize" },
-                { name: "差し戻し (reopen)", value: "reopen" },
-                { name: "無効化 (void)", value: "void" },
+                DISPUTE_RESOLUTIONS.map((value) => ({
+                  name: `${DISPUTE_RESOLUTION_LABELS[value]} (${value})`,
+                  value,
+                })),
               ),
           )
           .addStringOption((option) =>
-            option.setName("ranks").setDescription("確定順位（finalize時）"),
+            option
+              .setName("ranks")
+              .setDescription(
+                "finalizeの確定順位。1位からPlayer IDを並べる（例: P0003 P0001 DNF P0002）",
+              )
+              .setMaxLength(RANKS_MAX_LENGTH),
           ),
       )
       .addSubcommand((sub) =>

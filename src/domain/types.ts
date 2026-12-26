@@ -27,6 +27,10 @@ export type ReportCategory = (typeof REPORT_CATEGORIES)[number];
 export type ReportVerdict = "APPROVED" | "REJECTED";
 export type ReportStatus = "PENDING" | ReportVerdict;
 
+/** How Staff can settle a DISPUTED Session. */
+export const DISPUTE_RESOLUTIONS = ["finalize", "reopen", "void"] as const;
+export type DisputeResolution = (typeof DISPUTE_RESOLUTIONS)[number];
+
 export const TA_SUBMISSION_STATUSES = ["PENDING", "APPROVED", "REJECTED", "REVOKED"] as const;
 export type TaSubmissionStatus = (typeof TA_SUBMISSION_STATUSES)[number];
 

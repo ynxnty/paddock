@@ -10,6 +10,11 @@ export {
 } from "./commands.js";
 export { decodeCustomId, encodeCustomId, type ParsedCustomId } from "./customId.js";
 export {
+  createDisputeButtonHandler,
+  createDisputeModalHandler,
+  createSessionResolveHandler,
+} from "./dispute.js";
+export {
   createQueueJoinHandler,
   createQueueLeaveHandler,
   createSessionReadyHandler,

@@ -183,6 +183,11 @@ ael.Operation(ref.component("app"), "resolve_disputed_session") {
     ]
 }
 
+ael.Operation(ref.component("app"), "file_dispute") {
+    title = "File a dispute"
+    statement = "Lets one participant hand a RACING or SUBMITTING Session over to Staff with a reason, which locks its results."
+}
+
 ael.State(ref.component("domain"), "session_lifecycle") {
     title = "Session lifecycle state machine"
     statement = "Tracks the eight legal Session States from READY_CHECK through terminal COMPLETED or CANCELLED outcomes."
@@ -491,6 +496,37 @@ impl.Bind(ref.component("app").operation("submit_result_proof")) {
     ]
 }
 
+impl.Bind(ref.component("app").operation("file_dispute")) {
+    code = [
+        impl.symbol("checkDispute", "src/app/dispute.ts"),
+        impl.symbol("fileDispute", "src/app/dispute.ts"),
+    ]
+    verified_by = [
+        impl.symbol("dispute::lets_one_participant_hand_the_race_over_to_staff_with_a_reason"),
+        impl.symbol("dispute::locks_the_results_and_keeps_the_thread_until_staff_decide"),
+        impl.symbol("dispute_controls::asks_a_participant_for_a_reason"),
+        impl.symbol("dispute_controls::files_a_dispute_only_with_a_reason"),
+    ]
+}
+
+impl.Bind(ref.component("app").operation("resolve_disputed_session")) {
+    code = [
+        impl.symbol("resolveDispute", "src/app/dispute.ts"),
+        impl.symbol("parseStandings", "src/domain/submission.ts"),
+    ]
+    verified_by = [
+        impl.symbol("submission_rules::reads_a_final_table_typed_as_player_ids_in_finishing_order"),
+        impl.symbol("submission_rules::lists_everything_that_is_wrong_with_a_typed_table"),
+        impl.symbol("dispute::finalizes_with_the_table_given_by_staff"),
+        impl.symbol("dispute::settles_nothing_without_a_valid_table_and_a_proof"),
+        impl.symbol("dispute::reopens_the_submission_without_approvals_and_with_a_new_deadline"),
+        impl.symbol("dispute::lets_the_players_correct_a_reopened_table_that_has_too_many_dnfs"),
+        impl.symbol("dispute::voids_the_session_without_rating_or_penalty_changes"),
+        impl.symbol("dispute::resolves_only_disputed_sessions"),
+        impl.symbol("dispute_controls::passes_on_the_resolution_and_explains_the_result_only_to_staff"),
+    ]
+}
+
 impl.Bind(ref.component("app").operation("time_out_sessions")) {
     code = [
         impl.symbol("advanceSessions", "src/app/sessionProgress.ts"),
@@ -517,8 +553,11 @@ impl.Bind(ref.component("app").operation("sync_session_thread")) {
         impl.symbol("session_thread::shows_the_votes_the_host_and_then_the_room"),
         impl.symbol("session_thread::shows_the_result_table_with_warnings_and_opens_approval_once_they_are_gone"),
         impl.symbol("session_thread::shows_the_gap_that_is_left_once_everyone_has_declared"),
+        impl.symbol("session_thread::shows_staff_the_player_ids_and_the_proof_of_a_disputed_session"),
+        impl.symbol("session_thread::shows_a_reopened_table_that_still_has_too_few_finishers"),
         impl.symbol("session_thread::shows_the_mmr_changes_of_a_completed_session"),
         impl.symbol("session_thread::stays_within_the_field_limit_of_discord_with_sixteen_players"),
+        impl.symbol("session_thread::reopens_an_archived_thread_before_changing_its_messages"),
         impl.symbol("session_thread::deletes_the_old_message_before_a_repost_even_if_it_is_already_gone"),
         impl.symbol("submission::notifies_the_players_only_when_there_is_a_table_to_approve_or_a_result"),
         impl.symbol("session_progress::notifies_the_players_of_every_new_state_but_not_of_single_votes"),
@@ -543,6 +582,7 @@ impl.Bind(ref.invariant("inv_session_02")) {
         impl.symbol("submission_rules::puts_every_dnf_in_the_same_last_place"),
         impl.symbol("submission::refuses_approval_until_the_table_is_valid_and_has_a_proof"),
         impl.symbol("submission::refuses_approval_without_any_proof"),
+        impl.symbol("dispute::settles_nothing_without_a_valid_table_and_a_proof"),
     ]
 }
 
@@ -550,6 +590,7 @@ impl.Bind(ref.invariant("inv_session_03")) {
     verified_by = [
         impl.symbol("submission_rules::voids_every_approval_when_one_result_changes"),
         impl.symbol("submission::clears_every_approval_when_a_rank_or_a_dnf_changes"),
+        impl.symbol("dispute::reopens_the_submission_without_approvals_and_with_a_new_deadline"),
     ]
 }
 
@@ -558,5 +599,6 @@ impl.Bind(ref.invariant("inv_session_04")) {
         impl.symbol("submission_rules::leaves_a_session_to_staff_once_half_of_the_players_are_dnf"),
         impl.symbol("submission::does_not_let_a_dnf_player_approve"),
         impl.symbol("submission::goes_to_staff_as_soon_as_half_of_the_players_are_dnf"),
+        impl.symbol("dispute::lets_the_players_correct_a_reopened_table_that_has_too_many_dnfs"),
     ]
 }
