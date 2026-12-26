@@ -49,12 +49,25 @@ wait_for_bot() {
   fail "the bot did not initialize its database"
 }
 
+# Litestream opens the database on its first check, a second after it starts. Stopped before that,
+# it skips its final sync, and the data is only in the volume.
+wait_for_replication() {
+  for _ in $(seq 30); do
+    if compose run --rm restore ltx -level all /data/paddock.db 2>/dev/null | grep -q "^[0-9]"; then
+      return
+    fi
+    sleep 1
+  done
+  fail "Litestream did not start replicating"
+}
+
 compose build
 compose up --detach s3
 
 echo "== First start with an empty bucket"
 compose up --detach
 wait_for_bot
+wait_for_replication
 
 echo "== Write, then stop with SIGTERM straight away"
 query "UPDATE seasons SET name = 'restored-marker'"
