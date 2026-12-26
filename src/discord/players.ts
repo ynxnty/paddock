@@ -2,13 +2,12 @@ import {
   type ChatInputCommandInteraction,
   EmbedBuilder,
   escapeMarkdown,
-  MessageFlags,
   TimestampStyles,
   time,
 } from "discord.js";
 import type { PlayerStatus, RegisterPlayerResult, UpdateIgnResult } from "../app/index.js";
 import { IGN_MAX_LENGTH } from "../domain/index.js";
-import type { CommandHandler } from "./router.js";
+import { type CommandHandler, respondEphemeral } from "./router.js";
 
 const STATUS_COLOR = 0x1f6feb;
 const INVALID_IGN = `IGNは1〜${IGN_MAX_LENGTH}文字で入力してください。メンションは使えません。`;
@@ -19,7 +18,7 @@ export function createRegisterHandler(
 ): CommandHandler {
   return async (interaction) => {
     const result = register(interaction.user.id, interaction.options.getString("ign", true));
-    await replyEphemeral(interaction, registerMessage(result));
+    await respondEphemeral(interaction, registerMessage(result));
   };
 }
 
@@ -28,7 +27,7 @@ export function createProfileIgnHandler(
 ): CommandHandler {
   return async (interaction) => {
     const result = updateIgn(interaction.user.id, interaction.options.getString("ign", true));
-    await replyEphemeral(interaction, updateIgnMessage(result));
+    await respondEphemeral(interaction, updateIgnMessage(result));
   };
 }
 
@@ -39,7 +38,7 @@ export function createStatusHandler(
     const target = interaction.options.getUser("user");
     const status = getStatus((target ?? interaction.user).id);
     if (status === undefined) {
-      await replyEphemeral(
+      await respondEphemeral(
         interaction,
         target === null ? NOT_REGISTERED : "このユーザーはまだ登録されていません。",
       );
@@ -111,11 +110,4 @@ function serverDisplayName(
 
 function escapeUserText(text: string): string {
   return escapeMarkdown(text, { maskedLink: true });
-}
-
-async function replyEphemeral(
-  interaction: ChatInputCommandInteraction,
-  content: string,
-): Promise<void> {
-  await interaction.reply({ content, flags: MessageFlags.Ephemeral });
 }

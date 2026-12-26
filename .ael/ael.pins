@@ -4,11 +4,11 @@
       "verifier_symbols": {
         "tests::app::players.test::player_registration::keeps_player_id_rating_and_discipline_when_a_rejoining_user_registers_again": {
           "file": "tests/app/players.test.ts",
-          "body_hash": "fbf8eaf3756442ca63d28ae1313f0488ed5f6e138e4c2f54252e66c1731edc4d"
+          "body_hash": "a4e7a435970716737573e2f2c85d056b231357e7f03af7dfaf9456c41764dc37"
         },
         "tests::app::players.test::player_registration::updates_only_the_ign_and_allows_duplicates": {
           "file": "tests/app/players.test.ts",
-          "body_hash": "8d887b4d7978d02a9308bf4b938962de30730f562cecea30721bfc4eabb09af0"
+          "body_hash": "7a96613842e73397f85e7ee41302093885323b40e095336b828716d850474dce"
         }
       }
     },
@@ -16,7 +16,7 @@
       "verifier_symbols": {
         "tests::discord::players.test::player_commands::shows_exactly_the_seven_public_fields_and_no_disciplinary_state": {
           "file": "tests/discord/players.test.ts",
-          "body_hash": "dff4b66011eb95fc136bb17a81aedf0af478ff74ea4978f1a8419a3bc80287c7"
+          "body_hash": "9540c8ed897878dcfc5a5ca1588113b36acf278c3892c4ce892a9676448a748b"
         }
       }
     },
@@ -122,7 +122,7 @@
         },
         "tests::app::players.test::player_registration::rejects_igns_that_are_empty_too_long_or_contain_mentions": {
           "file": "tests/app/players.test.ts",
-          "body_hash": "bfd12bfa41b209c8561a816ed36551215a650c3cec8dc5a839f8b914b9e3cc46"
+          "body_hash": "35146e8d7d12fe23f6810b6faa52393e622c86f731b25ac63a98b3a9eebcbdbc"
         },
         "tests::discord::players.test::player_commands::answers_registration_and_ign_changes_only_to_the_caller": {
           "file": "tests/discord/players.test.ts",
@@ -210,7 +210,7 @@
       "verifier_symbols": {
         "tests::app::players.test::player_registration::updates_only_the_ign_and_allows_duplicates": {
           "file": "tests/app/players.test.ts",
-          "body_hash": "8d887b4d7978d02a9308bf4b938962de30730f562cecea30721bfc4eabb09af0"
+          "body_hash": "7a96613842e73397f85e7ee41302093885323b40e095336b828716d850474dce"
         },
         "tests::discord::players.test::player_commands::answers_registration_and_ign_changes_only_to_the_caller": {
           "file": "tests/discord/players.test.ts",
@@ -332,7 +332,7 @@
         },
         "tests::discord::players.test::player_commands::shows_exactly_the_seven_public_fields_and_no_disciplinary_state": {
           "file": "tests/discord/players.test.ts",
-          "body_hash": "dff4b66011eb95fc136bb17a81aedf0af478ff74ea4978f1a8419a3bc80287c7"
+          "body_hash": "9540c8ed897878dcfc5a5ca1588113b36acf278c3892c4ce892a9676448a748b"
         },
         "tests::discord::players.test::player_commands::tells_only_the_caller_when_the_target_is_not_registered": {
           "file": "tests/discord/players.test.ts",

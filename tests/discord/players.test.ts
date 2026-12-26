@@ -64,10 +64,10 @@ describe("player_commands", () => {
   const showStatus = async (
     user: User,
     options: { user?: User; member?: object | null } = {},
-  ): Promise<{ reply: Reply | undefined; embed: APIEmbed | undefined }> => {
+  ): Promise<{ replies: Reply[]; reply: Reply | undefined; embed: APIEmbed | undefined }> => {
     const { interaction, replies } = fakeCommand(user, options);
     await createStatusHandler((id) => getPlayerStatus(handle, id))(interaction);
-    return { reply: replies[0], embed: replies[0]?.embeds?.[0]?.toJSON() };
+    return { replies, reply: replies[0], embed: replies[0]?.embeds?.[0]?.toJSON() };
   };
 
   it("answers_registration_and_ign_changes_only_to_the_caller", async () => {
@@ -118,7 +118,10 @@ describe("player_commands", () => {
         lastPenaltyEventAt: 1,
       })
       .run();
-    expect((await showStatus(ALICE)).embed).toEqual(clean.embed);
+    const penalized = await showStatus(ALICE);
+    expect(clean.replies).toHaveLength(1);
+    expect(clean.reply?.embeds).toHaveLength(1);
+    expect(JSON.stringify(penalized.replies)).toBe(JSON.stringify(clean.replies));
   });
 
   it("shows_another_player_even_after_they_left_the_server", async () => {

@@ -1,13 +1,18 @@
+import { z } from "zod";
+
 export const IGN_MAX_LENGTH = 32;
 
-const DISCORD_MENTION = /<(?:@[!&]?|#)\d+>|@everyone|@here/;
+/** Users, roles, channels, slash commands (`</name:id>`), server guides (`<id:...>`), everyone. */
+const DISCORD_MENTION = /<(?:@[!&]?|#)\d+>|<\/[^>]+:\d+>|<id:[^>]+>|@everyone|@here/;
+
+const ignSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .refine((ign) => [...ign].length <= IGN_MAX_LENGTH)
+  .refine((ign) => !DISCORD_MENTION.test(ign));
 
 /** Returns the trimmed IGN, or null when it breaks the length or mention rules. */
 export function normalizeIgn(input: string): string | null {
-  const ign = input.trim();
-  const length = [...ign].length;
-  if (length === 0 || length > IGN_MAX_LENGTH || DISCORD_MENTION.test(ign)) {
-    return null;
-  }
-  return ign;
+  return ignSchema.safeParse(input).data ?? null;
 }

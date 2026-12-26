@@ -20,6 +20,15 @@ function readPlayers({ db }: DatabaseHandle) {
     .map((row) => ({ ...row.players, ...row.player_season_ratings }));
 }
 
+function giveEveryPlayerAHistory({ db }: DatabaseHandle): void {
+  db.update(schema.players)
+    .set({ penaltyLevel: 5, restrictedUntil: 9_000, queueCooldownUntil: 8_000 })
+    .run();
+  db.update(schema.playerSeasonRatings)
+    .set({ mu: 30, sigma: 5, mmr: 1700, peakMmr: 1750, wins: 3, lastRacedAt: 7_000 })
+    .run();
+}
+
 describe("player_registration", () => {
   let handle: DatabaseHandle;
 
@@ -66,6 +75,8 @@ describe("player_registration", () => {
       "<#200000000000000001>",
       "@everyone",
       "hi @here",
+      "</status:200000000000000001>",
+      "<id:customize>",
     ];
     for (const ign of invalid) {
       expect(registerPlayer(handle, ALICE, ign), ign).toEqual({ outcome: "invalid_ign" });
@@ -82,6 +93,7 @@ describe("player_registration", () => {
   it("updates_only_the_ign_and_allows_duplicates", () => {
     registerPlayer(handle, ALICE, "Alice");
     registerPlayer(handle, BOB, "Bob");
+    giveEveryPlayerAHistory(handle);
     const before = readPlayers(handle);
 
     expect(updatePlayerIgn(handle, BOB, " Alice ")).toEqual({
@@ -100,14 +112,7 @@ describe("player_registration", () => {
 
   it("keeps_player_id_rating_and_discipline_when_a_rejoining_user_registers_again", () => {
     registerPlayer(handle, ALICE, "Alice");
-    handle.db
-      .update(schema.players)
-      .set({ penaltyLevel: 5, restrictedUntil: 9_000, queueCooldownUntil: 8_000 })
-      .run();
-    handle.db
-      .update(schema.playerSeasonRatings)
-      .set({ mu: 30, sigma: 5, mmr: 1700, peakMmr: 1750, wins: 3, lastRacedAt: 7_000 })
-      .run();
+    giveEveryPlayerAHistory(handle);
     const before = readPlayers(handle);
 
     // Leaving and rejoining changes nothing but the server membership, so the same ID comes back.

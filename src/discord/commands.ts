@@ -6,7 +6,7 @@ import {
   SlashCommandBuilder,
 } from "discord.js";
 import type { EnvConfig } from "../config/index.js";
-import { REPORT_CATEGORIES } from "../domain/index.js";
+import { IGN_MAX_LENGTH, REPORT_CATEGORIES } from "../domain/index.js";
 
 export type AccessLevel = "everyone" | "staff";
 
@@ -43,7 +43,7 @@ export function buildCommandPayloads(): RESTPostAPIChatInputApplicationCommandsJ
           .setName("ign")
           .setDescription("GT7での表示名")
           .setMinLength(1)
-          .setMaxLength(32)
+          .setMaxLength(IGN_MAX_LENGTH)
           .setRequired(true),
       ),
     new SlashCommandBuilder()
@@ -58,7 +58,7 @@ export function buildCommandPayloads(): RESTPostAPIChatInputApplicationCommandsJ
               .setName("ign")
               .setDescription("新しいGT7での表示名")
               .setMinLength(1)
-              .setMaxLength(32)
+              .setMaxLength(IGN_MAX_LENGTH)
               .setRequired(true),
           ),
       ),
