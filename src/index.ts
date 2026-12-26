@@ -1,15 +1,18 @@
 import pino from "pino";
 import {
+  advanceMapRotation,
   ErrorReporter,
   initializeDatabase,
   Outbox,
   PanelPublisher,
   PollingWorker,
+  runRotationAction,
   setupPanels,
 } from "./app/index.js";
 import { loadMapConfig, parseEnv } from "./config/index.js";
 import { openDatabase } from "./db/index.js";
 import {
+  createAdminRotationHandler,
   createAdminSetupHandler,
   createDiscordClient,
   createDiscordGateway,
@@ -86,6 +89,7 @@ export async function bootstrap(): Promise<void> {
           }
         },
       },
+      { name: "map rotation", run: () => advanceMapRotation(dbHandle) },
       { name: "outbox", run: () => outbox.processDue() },
     ],
     onTaskError: (name, error) => void errors.report(`Polling worker: ${name}`, error),
@@ -94,10 +98,15 @@ export async function bootstrap(): Promise<void> {
   const router = new InteractionRouter({
     staffRoleId: env.STAFF_ROLE_ID,
     onError: (context, error) => errors.report(`Interaction ${context}`, error),
-  }).command(
-    "admin setup",
-    createAdminSetupHandler(() => setupPanels({ dbHandle, outbox })),
-  );
+  })
+    .command(
+      "admin setup",
+      createAdminSetupHandler(() => setupPanels({ dbHandle, outbox })),
+    )
+    .command(
+      "admin rotation",
+      createAdminRotationHandler((action) => runRotationAction({ dbHandle, outbox }, action)),
+    );
   client.on("interactionCreate", (interaction) => void router.handle(interaction));
 
   client.once("clientReady", async (readyClient) => {

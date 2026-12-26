@@ -5,8 +5,14 @@ export {
   runImmediateTransaction,
 } from "./connection.js";
 export { runMigrations } from "./migrate.js";
-export { syncCourses } from "./repositories/courses.js";
-export { findRotationCourses } from "./repositories/mapRotations.js";
+export { listActiveCourseIds, syncCourses } from "./repositories/courses.js";
+export {
+  findRotationCourses,
+  findRotationSlot,
+  findRotationWeek,
+  type RotationWeek,
+  saveRotationWeek,
+} from "./repositories/mapRotations.js";
 export {
   completeEffect,
   enqueueEffect,

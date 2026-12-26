@@ -1,4 +1,4 @@
-import { notInArray } from "drizzle-orm";
+import { asc, eq, notInArray } from "drizzle-orm";
 import type { CourseConfig } from "../../config/index.js";
 import type { PaddockDatabase } from "../connection.js";
 import { courses } from "../schema.js";
@@ -29,4 +29,14 @@ export function syncCourses(db: PaddockDatabase, configured: readonly CourseConf
       ),
     )
     .run();
+}
+
+export function listActiveCourseIds(db: PaddockDatabase): string[] {
+  return db
+    .select({ id: courses.id })
+    .from(courses)
+    .where(eq(courses.active, true))
+    .orderBy(asc(courses.id))
+    .all()
+    .map((row) => row.id);
 }
