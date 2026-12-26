@@ -368,6 +368,11 @@ ael.Requirement("persistent_panel_setup") {
     statement = "Let Staff install, refresh, or recreate the queue, rotation, and TA ranking panels with /admin setup."
 }
 
+ael.Requirement("graceful_shutdown") {
+    title = "Graceful shutdown"
+    statement = "On SIGTERM or SIGINT, stop the polling worker and interactions, disconnect Discord, and close SQLite in that order."
+}
+
 ael.Operation(ref.component("app"), "initialize_database") {
     title = "Initialize database at startup"
     statement = "Idempotently migrates the schema, seeds the default Season, and upserts Courses from map.yml."
@@ -396,6 +401,12 @@ ael.Operation(ref.component("app"), "setup_panels") {
     title = "Set up persistent panels"
     statement = "Queues and publishes the three persistent embeds, editing stored messages or recreating deleted ones."
     satisfies = [ref.requirement("persistent_panel_setup")]
+}
+
+ael.Operation(ref.component("app"), "shut_down") {
+    title = "Shut down gracefully"
+    statement = "Lets running work finish, then disconnects Discord and closes SQLite, abandoning steps that hang."
+    satisfies = [ref.requirement("graceful_shutdown")]
 }
 
 ael.Operation(ref.component("discord"), "build_commands") {
@@ -430,6 +441,7 @@ impl.Bind(ref.component("app").operation("process_outbox")) {
         impl.symbol("discord_outbox::reports_every_failure_and_flags_every_fifth_for_staff"),
         impl.symbol("discord_outbox::retries_effects_still_in_backoff_when_recovering_at_startup"),
         impl.symbol("discord_outbox::syncs_the_current_record_holder_even_when_retries_run_out_of_order"),
+        impl.symbol("discord_outbox::leaves_the_remaining_effects_for_the_next_start_when_stopped"),
     ]
 }
 
@@ -438,6 +450,17 @@ impl.Bind(ref.component("app").operation("run_polling_tick")) {
     verified_by = [
         impl.symbol("polling_worker::runs_remaining_tasks_and_reports_when_one_fails"),
         impl.symbol("polling_worker::skips_a_tick_while_the_previous_one_is_still_running"),
+        impl.symbol("polling_worker::runs_once_more_for_work_requested_during_a_tick"),
+        impl.symbol("polling_worker::stops_after_the_running_task_and_never_starts_another"),
+    ]
+}
+
+impl.Bind(ref.component("app").operation("shut_down")) {
+    code = [impl.symbol("GracefulShutdown", "src/app/shutdown.ts")]
+    verified_by = [
+        impl.symbol("graceful_shutdown::finishes_running_work_then_disconnects_discord_then_closes_sqlite"),
+        impl.symbol("graceful_shutdown::runs_once_when_signalled_repeatedly"),
+        impl.symbol("graceful_shutdown::still_closes_sqlite_when_a_step_hangs_or_fails"),
     ]
 }
 
@@ -473,5 +496,6 @@ impl.Bind(ref.component("discord").operation("route_interaction")) {
         impl.symbol("interaction_router::rejects_non_staff_from_admin_commands_and_staff_components"),
         impl.symbol("interaction_router::answers_interactions_without_a_handler"),
         impl.symbol("interaction_router::reports_handler_errors_and_tells_the_user_even_after_a_deferred_reply"),
+        impl.symbol("interaction_router::finishes_running_interactions_and_ignores_new_ones_when_stopped"),
     ]
 }

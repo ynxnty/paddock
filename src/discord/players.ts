@@ -108,6 +108,6 @@ function serverDisplayName(
   return "displayName" in member ? member.displayName : (member.nick ?? user.displayName);
 }
 
-function escapeUserText(text: string): string {
+export function escapeUserText(text: string): string {
   return escapeMarkdown(text, { maskedLink: true });
 }

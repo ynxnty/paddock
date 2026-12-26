@@ -1,5 +1,6 @@
 import {
   type AnySelectMenuInteraction,
+  type AutocompleteInteraction,
   type ButtonInteraction,
   type ChatInputCommandInteraction,
   type Interaction,
@@ -11,6 +12,7 @@ import { type AccessLevel, COMMAND_ACCESS, type CommandPath } from "./commands.j
 import { decodeCustomId, type ParsedCustomId } from "./customId.js";
 
 export type CommandHandler = (interaction: ChatInputCommandInteraction) => Promise<void>;
+export type AutocompleteHandler = (interaction: AutocompleteInteraction) => Promise<void>;
 export type ComponentHandler<I> = (interaction: I, customId: ParsedCustomId) => Promise<void>;
 
 interface ComponentRoute<I> {
@@ -29,14 +31,24 @@ export interface InteractionRouterOptions {
  */
 export class InteractionRouter {
   private readonly commands = new Map<string, CommandHandler>();
+  private readonly autocompletes = new Map<string, AutocompleteHandler>();
   private readonly buttons = new Map<string, ComponentRoute<ButtonInteraction>>();
   private readonly selectMenus = new Map<string, ComponentRoute<AnySelectMenuInteraction>>();
   private readonly modals = new Map<string, ComponentRoute<ModalSubmitInteraction>>();
+
+  private readonly inFlight = new Set<Promise<void>>();
+  private stopped = false;
 
   constructor(private readonly options: InteractionRouterOptions) {}
 
   command(path: CommandPath, handler: CommandHandler): this {
     this.commands.set(path, handler);
+    return this;
+  }
+
+  /** Suggests values while someone types an option of the command. */
+  autocomplete(path: CommandPath, handler: AutocompleteHandler): this {
+    this.autocompletes.set(path, handler);
     return this;
   }
 
@@ -65,9 +77,27 @@ export class InteractionRouter {
 
   /** Never rejects: failures go to `onError` and to the user as an ephemeral message. */
   async handle(interaction: Interaction): Promise<void> {
+    if (this.stopped) {
+      return;
+    }
+    const running = this.route(interaction);
+    this.inFlight.add(running);
+    try {
+      await running;
+    } finally {
+      this.inFlight.delete(running);
+    }
+  }
+
+  /** Ignores new interactions from now on. Resolves once the running ones have finished. */
+  async stop(): Promise<void> {
+    this.stopped = true;
+    await Promise.allSettled(this.inFlight);
+  }
+
+  private async route(interaction: Interaction): Promise<void> {
     if (interaction.isChatInputCommand()) {
-      const subcommand = interaction.options.getSubcommand(false);
-      const path = [interaction.commandName, subcommand].filter(Boolean).join(" ");
+      const path = commandPath(interaction);
       const access = path in COMMAND_ACCESS ? COMMAND_ACCESS[path as CommandPath] : "everyone";
       const handler = this.commands.get(path);
       await this.dispatch(interaction, `/${path}`, access, handler && (() => handler(interaction)));
@@ -77,6 +107,18 @@ export class InteractionRouter {
       await this.dispatchComponent(interaction, this.selectMenus);
     } else if (interaction.isModalSubmit()) {
       await this.dispatchComponent(interaction, this.modals);
+    } else if (interaction.isAutocomplete()) {
+      await this.suggest(interaction);
+    }
+  }
+
+  /** Discord accepts only suggestions here, so a failure cannot be explained to the user. */
+  private async suggest(interaction: AutocompleteInteraction): Promise<void> {
+    const path = commandPath(interaction);
+    try {
+      await this.autocompletes.get(path)?.(interaction);
+    } catch (error) {
+      await this.options.onError(`/${path} autocomplete`, error);
     }
   }
 
@@ -129,6 +171,11 @@ export class InteractionRouter {
       ? roles.includes(this.options.staffRoleId)
       : roles.cache.has(this.options.staffRoleId);
   }
+}
+
+function commandPath(interaction: ChatInputCommandInteraction | AutocompleteInteraction): string {
+  const subcommand = interaction.options.getSubcommand(false);
+  return [interaction.commandName, subcommand].filter(Boolean).join(" ");
 }
 
 /** Answers only the caller, whether or not the interaction was already deferred or answered. */

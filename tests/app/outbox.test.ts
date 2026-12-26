@@ -6,6 +6,7 @@ import { FakeDiscord, openInitializedDatabase } from "../support/app.js";
 const PANEL_SETTINGS = {
   channelIds: { queue: "queue-ch", rotation: "rotation-ch", ta_ranking: "ta-ch" },
   sessionPlayerCount: 12,
+  taRankingLimit: 10,
 };
 
 describe("discord_outbox", () => {
@@ -130,5 +131,19 @@ describe("discord_outbox", () => {
     await outbox.run(first);
 
     expect(discord.roleSyncs).toEqual(["100000000000000101:bob", "100000000000000101:bob"]);
+  });
+
+  it("leaves_the_remaining_effects_for_the_next_start_when_stopped", async () => {
+    enqueueEffect(handle.db, { type: "notify_user", discordUserId: "u1", content: "a" }, now);
+    enqueueEffect(handle.db, { type: "notify_user", discordUserId: "u2", content: "b" }, now);
+    const stop = new AbortController();
+
+    const processing = createOutbox().processDue(stop.signal);
+    stop.abort();
+    await processing;
+    expect(discord.notifications).toEqual(["u1:a"]);
+
+    await createOutbox().processDue();
+    expect(discord.notifications).toEqual(["u1:a", "u2:b"]);
   });
 });

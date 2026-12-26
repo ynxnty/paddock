@@ -23,3 +23,12 @@ export {
 } from "./players.js";
 export { InteractionRouter, type InteractionRouterOptions } from "./router.js";
 export { renderSessionMessage } from "./sessionMessage.js";
+export {
+  createAdminTaRevokeHandler,
+  createCourseAutocompleteHandler,
+  createTaApproveHandler,
+  createTaRejectHandler,
+  createTaRejectModalHandler,
+  createTaSubmitHandler,
+  renderTaReview,
+} from "./timeAttack.js";

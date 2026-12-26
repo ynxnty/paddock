@@ -40,6 +40,13 @@ export {
   shiftRotationWeek,
 } from "./rotation.js";
 export {
+  findSubmissionObstacle,
+  formatLapTime,
+  normalizeYouTubeUrl,
+  parseLapTime,
+  type TaSubmission,
+} from "./timeAttack.js";
+export {
   approvalQuorum,
   formatPlayerId,
   isTerminalSessionState,

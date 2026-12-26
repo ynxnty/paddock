@@ -5,7 +5,12 @@ export {
   runImmediateTransaction,
 } from "./connection.js";
 export { runMigrations } from "./migrate.js";
-export { findCourses, listActiveCourseIds, syncCourses } from "./repositories/courses.js";
+export {
+  findCourses,
+  listActiveCourseIds,
+  listActiveCourses,
+  syncCourses,
+} from "./repositories/courses.js";
 export {
   findRotationCourses,
   findRotationSlot,
@@ -51,7 +56,6 @@ export {
   isQueued,
   listQueue,
 } from "./repositories/queueEntries.js";
-export { findRecordHolder } from "./repositories/recordHolders.js";
 export { ensureActiveSeason, getActiveSeasonId } from "./repositories/seasons.js";
 export {
   findActiveSessionId,
@@ -67,4 +71,13 @@ export {
   saveSessionState,
   saveSessionThread,
 } from "./repositories/sessions.js";
+export {
+  findRecordHolder,
+  findTaStanding,
+  findTaSubmission,
+  insertTaSubmission,
+  listCourseRanking,
+  saveTaReview,
+  saveTaRevocation,
+} from "./repositories/timeAttacks.js";
 export * as schema from "./schema.js";

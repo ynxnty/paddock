@@ -11,6 +11,7 @@ import type { DiscordGateway } from "../app/index.js";
 import type { EnvConfig } from "../config/index.js";
 import { type PanelMessage, renderPanel } from "./panels.js";
 import { renderSessionMessage, type SessionMessage } from "./sessionMessage.js";
+import { renderTaReview } from "./timeAttack.js";
 
 /** The bot opened the thread itself, so missing access can only be about the invited user. */
 const UNINVITABLE_CODES = [
@@ -52,6 +53,12 @@ export function createDiscordGateway(client: Client, env: EnvConfig): DiscordGat
     const posted = await channel.send(message);
     return posted.id;
   }
+
+  /**
+   * The member each Record Holder role was last given to. discord.js lists them in `role.members`
+   * only after a gateway event, which may arrive later than the next sync.
+   */
+  const lastHolders = new Map<string, string>();
 
   return {
     async openSessionThread(sessionId) {
@@ -108,16 +115,26 @@ export function createDiscordGateway(client: Client, env: EnvConfig): DiscordGat
       if (role === null) {
         throw new Error(`Record Holder role ${roleId} does not exist`);
       }
-      for (const member of [...role.members.values()]) {
-        if (member.id !== holderDiscordId) {
-          await ignoreApiError(RESTJSONErrorCodes.UnknownMember, () => member.roles.remove(roleId));
-        }
+      const formerHolderIds = new Set([...role.members.values()].map((member) => member.id));
+      const lastHolder = lastHolders.get(roleId);
+      if (lastHolder !== undefined) {
+        formerHolderIds.add(lastHolder);
+      }
+      if (holderDiscordId !== null) {
+        formerHolderIds.delete(holderDiscordId);
+      }
+      for (const memberId of formerHolderIds) {
+        await ignoreApiError(RESTJSONErrorCodes.UnknownMember, async () => {
+          const member = await guild.members.fetch(memberId);
+          await member.roles.remove(roleId);
+        });
       }
       if (holderDiscordId !== null) {
         await ignoreApiError(RESTJSONErrorCodes.UnknownMember, async () => {
           const holder = await guild.members.fetch(holderDiscordId);
           await holder.roles.add(roleId);
         });
+        lastHolders.set(roleId, holderDiscordId);
       }
     },
     async notifyUserOrFallback(discordUserId, content) {
@@ -131,6 +148,10 @@ export function createDiscordGateway(client: Client, env: EnvConfig): DiscordGat
           allowedMentions: { users: [discordUserId] },
         });
       }
+    },
+    async requestTaReview(submission) {
+      const channel = await fetchSendableChannel(env.TA_APPROVAL_CHANNEL_ID);
+      await channel.send(renderTaReview(submission));
     },
     async notifyAdminLog(content) {
       const channel = await fetchSendableChannel(env.ADMIN_LOG_CHANNEL_ID);

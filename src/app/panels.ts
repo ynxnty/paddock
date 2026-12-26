@@ -4,6 +4,7 @@ import {
   enqueueEffect,
   findPersistentMessage,
   findRotationCourses,
+  listCourseRanking,
   runImmediateTransaction,
   savePersistentMessage,
 } from "../db/index.js";
@@ -16,6 +17,8 @@ export interface PanelPublisherOptions {
   gateway: DiscordGateway;
   channelIds: Record<PanelKey, string>;
   sessionPlayerCount: number;
+  /** How many Players the TA ranking lists per Course. */
+  taRankingLimit: number;
 }
 
 export class PanelPublisher {
@@ -47,7 +50,16 @@ export class PanelPublisher {
           next: findRotationCourses(db, "next"),
         };
       case "ta_ranking":
-        return { key, courses: findRotationCourses(db, "current") };
+        return {
+          key,
+          courses:
+            findRotationCourses(db, "current")?.map((course) => ({
+              ...course,
+              ranking: listCourseRanking(db, course.id, this.options.taRankingLimit).map(
+                ({ ign, timeMs }) => ({ ign, timeMs }),
+              ),
+            })) ?? null,
+        };
     }
   }
 }

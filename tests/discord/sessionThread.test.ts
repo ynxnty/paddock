@@ -9,7 +9,7 @@ const VIEW: SessionView = {
   sessionId: 7,
   state: "READY_CHECK",
   expiresAt: 1_800_000_000_000,
-  courses: [{ name: "鈴鹿サーキット", laps: 10 }],
+  courses: [{ id: "suzuka", name: "鈴鹿サーキット", laps: 10 }],
   participants: [
     { discordUserId: "1", ready: true },
     { discordUserId: "2", ready: false },

@@ -3,6 +3,7 @@ import {
   type DatabaseHandle,
   findIncompleteEffect,
   findRecordHolder,
+  findTaSubmission,
   listDueEffectIds,
   makeIncompleteEffectsDue,
   rescheduleEffect,
@@ -47,10 +48,26 @@ export class Outbox {
     makeIncompleteEffectsDue(this.options.dbHandle.db, this.clock());
   }
 
-  async processDue(): Promise<void> {
-    const due = listDueEffectIds(this.options.dbHandle.db, this.clock());
-    // Together, so that a slow call for one Session does not hold up the others.
-    await Promise.all(due.map((id) => this.run(id)));
+  /** Effects not yet started when `stopSignal` is aborted stay recorded for the next start. */
+  async processDue(stopSignal?: AbortSignal): Promise<void> {
+    const { db } = this.options.dbHandle;
+    const lanes = new Map<string, number[]>();
+    for (const id of listDueEffectIds(db, this.clock())) {
+      const effect = findIncompleteEffect(db, id)?.effect;
+      const lane = (effect && syncTarget(effect)) ?? "others";
+      lanes.set(lane, [...(lanes.get(lane) ?? []), id]);
+    }
+    // Side by side, so that a slow call for one Session does not hold up the others.
+    await Promise.all([...lanes.values()].map((ids) => this.runInOrder(ids, stopSignal)));
+  }
+
+  private async runInOrder(effectIds: number[], stopSignal?: AbortSignal): Promise<void> {
+    for (const id of effectIds) {
+      if (stopSignal?.aborted) {
+        return;
+      }
+      await this.run(id);
+    }
   }
 
   /** Runs one recorded effect now. Resolves to false if it failed and was scheduled for retry. */
@@ -107,6 +124,13 @@ export class Outbox {
         return gateway.deleteThread(effect.threadId);
       case "sync_session_thread":
         return syncSessionThread(this.options.dbHandle, gateway, effect.sessionId, this.clock());
+      case "request_ta_review": {
+        const submission = findTaSubmission(this.options.dbHandle.db, effect.submissionId);
+        if (submission?.status === "PENDING") {
+          await gateway.requestTaReview(submission);
+        }
+        return;
+      }
       case "sync_record_holder_role": {
         const holder = findRecordHolder(this.options.dbHandle.db, effect.courseId);
         return gateway.syncRecordHolderRole(holder.roleId, holder.discordUserId);

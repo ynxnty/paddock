@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { RankedCourse } from "../../src/app/index.js";
 import { renderPanel } from "../../src/discord/index.js";
 
 const json = (view: Parameters<typeof renderPanel>[0]) => {
@@ -21,7 +22,7 @@ describe("panel_rendering", () => {
   it("renders_both_rotation_weeks_with_laps_and_a_placeholder_when_undecided", () => {
     const { embed } = json({
       key: "rotation",
-      current: [{ name: "鈴鹿サーキット", laps: 10 }],
+      current: [{ id: "suzuka", name: "鈴鹿サーキット", laps: 10 }],
       next: null,
     });
     expect(embed?.fields?.map((field) => field.value)).toEqual([
@@ -31,8 +32,24 @@ describe("panel_rendering", () => {
   });
 
   it("renders_the_ta_ranking_panel_for_current_courses_and_without_rotation", () => {
-    const courses = [{ name: "鈴鹿サーキット", laps: 10 }];
-    expect(json({ key: "ta_ranking", courses }).embed?.fields?.[0]?.name).toBe("鈴鹿サーキット");
+    const course = { id: "suzuka", name: "鈴鹿サーキット", laps: 10 };
+    const ranking = [
+      { ign: "a_b", timeMs: 114_321 },
+      { ign: "Bob", timeMs: 120_000 },
+    ];
+    const fields = (courses: RankedCourse[]) => json({ key: "ta_ranking", courses }).embed?.fields;
+    expect(fields([{ ...course, ranking }])).toEqual([
+      { name: "鈴鹿サーキット", value: "**1位** `1:54.321` a\\_b\n**2位** `2:00.000` Bob" },
+    ]);
+    expect(fields([{ ...course, ranking: [] }])?.[0]?.value).toContain("ありません");
     expect(json({ key: "ta_ranking", courses: null }).embed?.description).toBeTruthy();
+  });
+
+  it("splits_a_ranking_that_exceeds_the_field_length_of_discord", () => {
+    const ranking = Array.from({ length: 25 }, () => ({ ign: "*".repeat(32), timeMs: 114_321 }));
+    const course = { id: "suzuka", name: "鈴鹿サーキット", laps: 10, ranking };
+    const fields = json({ key: "ta_ranking", courses: [course] }).embed?.fields ?? [];
+    expect(fields.length).toBeGreaterThan(1);
+    expect(fields.flatMap((field) => field.value.split("\n"))).toHaveLength(25);
   });
 });

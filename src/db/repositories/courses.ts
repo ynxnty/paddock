@@ -35,7 +35,7 @@ export function syncCourses(db: PaddockDatabase, configured: readonly CourseConf
 export function findCourses(
   db: PaddockDatabase,
   ids: readonly string[],
-): { name: string; laps: number }[] {
+): { id: string; name: string; laps: number }[] {
   const rows = db
     .select()
     .from(courses)
@@ -44,16 +44,19 @@ export function findCourses(
   const byId = new Map(rows.map((row) => [row.id, row]));
   return ids.flatMap((id) => {
     const course = byId.get(id);
-    return course === undefined ? [] : [{ name: course.name, laps: course.laps }];
+    return course === undefined ? [] : [{ id, name: course.name, laps: course.laps }];
   });
 }
 
-export function listActiveCourseIds(db: PaddockDatabase): string[] {
+export function listActiveCourses(db: PaddockDatabase): { id: string; name: string }[] {
   return db
-    .select({ id: courses.id })
+    .select({ id: courses.id, name: courses.name })
     .from(courses)
     .where(eq(courses.active, true))
     .orderBy(asc(courses.id))
-    .all()
-    .map((row) => row.id);
+    .all();
+}
+
+export function listActiveCourseIds(db: PaddockDatabase): string[] {
+  return listActiveCourses(db).map((course) => course.id);
 }

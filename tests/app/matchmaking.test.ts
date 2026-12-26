@@ -39,6 +39,7 @@ describe("matchmaking", () => {
         gateway: discord,
         channelIds: { queue: "queue-ch", rotation: "rotation-ch", ta_ranking: "ta-ch" },
         sessionPlayerCount: PLAYER_COUNT,
+        taRankingLimit: 10,
       }),
       onEffectFailure: () => {},
       clock: () => now,

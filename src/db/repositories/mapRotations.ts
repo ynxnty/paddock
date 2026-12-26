@@ -54,7 +54,7 @@ export function saveRotationWeek(
 export function findRotationCourses(
   db: PaddockDatabase,
   slot: Exclude<RotationSlot, "archived">,
-): { name: string; laps: number }[] | null {
+): { id: string; name: string; laps: number }[] | null {
   const rotation = findRotationSlot(db, slot);
   return rotation === undefined ? null : findCourses(db, rotation.courseIds);
 }
