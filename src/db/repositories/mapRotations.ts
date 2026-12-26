@@ -52,7 +52,7 @@ export function saveRotationWeek(
 /** Courses of a Map Rotation slot in their stored order, or null when the slot does not exist yet. */
 export function findRotationCourses(
   db: PaddockDatabase,
-  slot: "current" | "next",
+  slot: Exclude<RotationSlot, "archived">,
 ): { name: string; laps: number }[] | null {
   const rotation = findRotationSlot(db, slot);
   if (rotation === undefined) {

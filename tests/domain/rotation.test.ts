@@ -12,9 +12,9 @@ function seededRandom(seed: number): () => number {
   };
 }
 
-function drawMany(active: string[], previousWeek: string[], replaced: string[] = []): string[][] {
+function drawMany(active: string[], ...avoided: string[][]): string[][] {
   return Array.from({ length: 200 }, (_, index) =>
-    drawRotationCourses(active, { previousWeek, replaced }, seededRandom(index + 1)),
+    drawRotationCourses(active, avoided, seededRandom(index + 1)),
   );
 }
 
@@ -48,7 +48,7 @@ describe("rotation_draw", () => {
     expect(new Set(drawMany(TWELVE, ["a", "b", "c"]).flat())).toEqual(new Set(TWELVE.slice(3)));
   });
 
-  it("avoids_replaced_courses_unless_that_would_repeat_the_previous_week", () => {
+  it("gives_up_the_least_important_group_first_when_courses_run_out", () => {
     for (const drawn of drawMany(TWELVE, ["a", "b", "c"], ["d", "e", "f"])) {
       expect(overlap(drawn, ["a", "b", "c", "d", "e", "f"])).toBe(0);
     }
@@ -59,9 +59,7 @@ describe("rotation_draw", () => {
   });
 
   it("rejects_a_draw_with_fewer_than_three_active_courses", () => {
-    expect(() =>
-      drawRotationCourses(["a", "b"], { previousWeek: [], replaced: [] }, Math.random),
-    ).toThrow("3");
+    expect(() => drawRotationCourses(["a", "b"], [], Math.random)).toThrow("3");
   });
 });
 

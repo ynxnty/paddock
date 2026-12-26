@@ -26,9 +26,19 @@ export interface RotationReport {
   panelUpdated: boolean;
 }
 
+interface Slots {
+  current: RotationWeek;
+  next: RotationWeek;
+}
+
 /** Brings the Map Rotation up to the week of `now`. Does nothing when it is already there. */
 export function advanceMapRotation(handle: DatabaseHandle, now: number = Date.now()): void {
-  runImmediateTransaction(handle.sqlite, () => advance(handle.db, now));
+  runImmediateTransaction(handle.sqlite, () => {
+    if (advance(handle.db, now).changed) {
+      enqueueEffect(handle.db, { type: "update_embed", panelKey: "rotation" }, now);
+      enqueueEffect(handle.db, { type: "update_embed", panelKey: "ta_ranking" }, now);
+    }
+  });
 }
 
 /** `/admin rotation`: shows the Map Rotation or redraws both weeks, and refreshes the panel. */
@@ -38,10 +48,14 @@ export async function runRotationAction(
   now: number = Date.now(),
 ): Promise<RotationReport> {
   const { db } = dbHandle;
-  const { effectId, ...weeks } = runImmediateTransaction(dbHandle.sqlite, () => {
-    advance(db, now);
+  const { effectId, ...courses } = runImmediateTransaction(dbHandle.sqlite, () => {
+    const { slots, changed } = advance(db, now);
     if (action === "reroll") {
-      reroll(db, now);
+      reroll(db, slots, now);
+    }
+    if (changed || action === "reroll") {
+      // The TA ranking panel lists the Courses of the current week.
+      enqueueEffect(db, { type: "update_embed", panelKey: "ta_ranking" }, now);
     }
     return {
       current: findRotationCourses(db, "current") ?? [],
@@ -49,69 +63,47 @@ export async function runRotationAction(
       effectId: enqueueEffect(db, { type: "update_embed", panelKey: "rotation" }, now),
     };
   });
-  return { ...weeks, panelUpdated: await outbox.run(effectId) };
+  return { ...courses, panelUpdated: await outbox.run(effectId) };
 }
 
-function advance(db: PaddockDatabase, now: number): void {
+function advance(db: PaddockDatabase, now: number): { slots: Slots; changed: boolean } {
   const thisWeek = rotationWeekStart(now);
   let current = findRotationSlot(db, "current");
   let next = findRotationSlot(db, "next");
-  if (current !== undefined && next !== undefined && current.weekStartJst >= thisWeek) {
-    return;
-  }
   if (current === undefined || next === undefined) {
     current = drawWeek(db, thisWeek, []);
-    next = drawWeek(db, shiftRotationWeek(thisWeek, 1), current.courseIds);
+    next = drawWeek(db, shiftRotationWeek(thisWeek, 1), [current.courseIds]);
+  } else if (current.weekStartJst >= thisWeek) {
+    return { slots: { current, next }, changed: false };
   }
   // After a long outage, go through every missed week so that consecutive weeks still differ.
   while (current.weekStartJst < thisWeek) {
     saveRotationWeek(db, "archived", current, now);
     current = next;
-    next = drawWeek(db, shiftRotationWeek(current.weekStartJst, 1), current.courseIds);
+    next = drawWeek(db, shiftRotationWeek(current.weekStartJst, 1), [current.courseIds]);
   }
-  saveSlots(db, current, next, now);
+  const slots = { current, next };
+  saveSlots(db, slots, now);
+  return { slots, changed: true };
 }
 
-function reroll(db: PaddockDatabase, now: number): void {
-  const oldCurrent = findRotationSlot(db, "current");
-  const oldNext = findRotationSlot(db, "next");
-  if (oldCurrent === undefined || oldNext === undefined) {
-    throw new Error("Map Rotation has no weeks to reroll");
-  }
-  const lastWeek = findRotationWeek(db, shiftRotationWeek(oldCurrent.weekStartJst, -1));
-  const current = drawWeek(
-    db,
-    oldCurrent.weekStartJst,
+function reroll(db: PaddockDatabase, old: Slots, now: number): void {
+  const lastWeek = findRotationWeek(db, shiftRotationWeek(old.current.weekStartJst, -1));
+  // Avoiding last week first would leave only the old Courses when six are active.
+  const current = drawWeek(db, old.current.weekStartJst, [
+    old.current.courseIds,
     lastWeek?.courseIds ?? [],
-    oldCurrent.courseIds,
-  );
-  const next = drawWeek(db, oldNext.weekStartJst, current.courseIds, oldNext.courseIds);
-  saveSlots(db, current, next, now);
+  ]);
+  const next = drawWeek(db, old.next.weekStartJst, [current.courseIds, old.next.courseIds]);
+  saveSlots(db, { current, next }, now);
 }
 
-function drawWeek(
-  db: PaddockDatabase,
-  weekStartJst: string,
-  previousWeek: string[],
-  replaced: string[] = [],
-): RotationWeek {
-  const avoid = { previousWeek, replaced };
-  return {
-    weekStartJst,
-    courseIds: drawRotationCourses(listActiveCourseIds(db), avoid, Math.random),
-  };
+function drawWeek(db: PaddockDatabase, weekStartJst: string, avoided: string[][]): RotationWeek {
+  const courseIds = drawRotationCourses(listActiveCourseIds(db), avoided, Math.random);
+  return { weekStartJst, courseIds };
 }
 
-function saveSlots(
-  db: PaddockDatabase,
-  current: RotationWeek,
-  next: RotationWeek,
-  now: number,
-): void {
+function saveSlots(db: PaddockDatabase, { current, next }: Slots, now: number): void {
   saveRotationWeek(db, "current", current, now);
   saveRotationWeek(db, "next", next, now);
-  // The TA ranking panel lists the Courses of the current week.
-  for (const panelKey of ["rotation", "ta_ranking"] as const) {
-    enqueueEffect(db, { type: "update_embed", panelKey }, now);
-  }
 }

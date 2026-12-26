@@ -24,12 +24,12 @@ function formatDate(timestamp: number): string {
 }
 
 /**
- * Draws the Courses of one week. Courses of the previous week come back only when there are too few
- * others (INV-ROTATION-01). Replaced Courses, the ones a reroll discards, are avoided after that.
+ * Draws the Courses of one week. Avoided groups are ordered by importance: when there are too few
+ * other Courses, the last group is given up first.
  */
 export function drawRotationCourses(
   activeCourseIds: readonly string[],
-  avoid: { previousWeek: readonly string[]; replaced: readonly string[] },
+  avoided: readonly (readonly string[])[],
   random: () => number,
 ): string[] {
   if (activeCourseIds.length < ROTATION_COURSE_COUNT) {
@@ -38,10 +38,8 @@ export function drawRotationCourses(
     );
   }
   const reluctance = (id: string): number => {
-    if (avoid.previousWeek.includes(id)) {
-      return 2;
-    }
-    return avoid.replaced.includes(id) ? 1 : 0;
+    const group = avoided.findIndex((ids) => ids.includes(id));
+    return group === -1 ? 0 : avoided.length - group;
   };
   // The sort is stable, so equally eligible Courses stay in random order.
   return shuffle(activeCourseIds, random)

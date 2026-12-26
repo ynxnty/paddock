@@ -55,7 +55,7 @@ impl.Bind(ref.component("domain").operation("draw_next_rotation")) {
         impl.symbol("rotation_draw::never_repeats_the_previous_week_when_six_or_more_courses_are_active"),
         impl.symbol("rotation_draw::repeats_only_as_many_courses_as_necessary_when_fewer_than_six_are_active"),
         impl.symbol("rotation_draw::can_draw_every_eligible_course"),
-        impl.symbol("rotation_draw::avoids_replaced_courses_unless_that_would_repeat_the_previous_week"),
+        impl.symbol("rotation_draw::gives_up_the_least_important_group_first_when_courses_run_out"),
         impl.symbol("rotation_draw::rejects_a_draw_with_fewer_than_three_active_courses"),
     ]
 }
@@ -74,6 +74,8 @@ impl.Bind(ref.component("app").operation("advance_map_rotation")) {
         impl.symbol("map_rotation::publishes_a_rollover_after_discord_recovers"),
         impl.symbol("map_rotation::view_refreshes_the_panel_without_changing_the_courses"),
         impl.symbol("map_rotation::reroll_replaces_both_weeks_without_repeating_any_consecutive_week"),
+        impl.symbol("map_rotation::reroll_changes_the_current_week_even_with_only_six_active_courses"),
+        impl.symbol("rotation_week::starts_every_monday_at_midnight_in_japan"),
         impl.symbol("map_rotation::reroll_keeps_the_new_courses_when_the_panel_update_fails"),
     ]
 }

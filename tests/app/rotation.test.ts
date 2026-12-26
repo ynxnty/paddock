@@ -171,6 +171,18 @@ describe("map_rotation", () => {
     expect(shown().current).toEqual(after.next);
   });
 
+  it("reroll_changes_the_current_week_even_with_only_six_active_courses", async () => {
+    await tick(SATURDAY);
+    await tick(MONDAY);
+    const before = shown();
+
+    await run("reroll", MONDAY + 1_000);
+
+    const after = shown();
+    expect(shared(after.current, before.current)).toEqual([]);
+    expect(shared(after.next, after.current)).toEqual([]);
+  });
+
   it("reroll_keeps_the_new_courses_when_the_panel_update_fails", async () => {
     await tick(SATURDAY);
     discord.failingChannels.add("rotation-ch");

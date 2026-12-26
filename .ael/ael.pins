@@ -92,6 +92,10 @@
           "file": "tests/app/rotation.test.ts",
           "body_hash": "075e6fb60e777da1f203b12b9758ff445903eb877ae505511920c36796e9200d"
         },
+        "tests::app::rotation.test::map_rotation::reroll_changes_the_current_week_even_with_only_six_active_courses": {
+          "file": "tests/app/rotation.test.ts",
+          "body_hash": "b75e776e2cce5690acfe494b6ca1268a47a0fdaf602b21d67f8155d4ecd1ad0d"
+        },
         "tests::app::rotation.test::map_rotation::reroll_keeps_the_new_courses_when_the_panel_update_fails": {
           "file": "tests/app/rotation.test.ts",
           "body_hash": "4841c3072ce5533d2b572995078ad7006380bd9412259ede83a068e53c242d57"
@@ -103,6 +107,10 @@
         "tests::app::rotation.test::map_rotation::view_refreshes_the_panel_without_changing_the_courses": {
           "file": "tests/app/rotation.test.ts",
           "body_hash": "42bf840372e879b57cfb4f8c19a9037b20ac1afdf7fa8ebfcba4b5ecfb50f5e1"
+        },
+        "tests::domain::rotation.test::rotation_week::starts_every_monday_at_midnight_in_japan": {
+          "file": "tests/domain/rotation.test.ts",
+          "body_hash": "9cbace00e58299674dfeae9fef8c85732e8e749548328e0efd4b3ad1e5cf4299"
         }
       }
     },
@@ -376,17 +384,17 @@
       "signatures": {
         "src::domain::rotation::drawRotationCourses": {
           "file": "src/domain/rotation.ts",
-          "signature_hash": "48a5598d69b1665ee12278c5dd9a8bc68921ff250115d4ac580e78fa7bf5d30a"
+          "signature_hash": "17e3f0e1d3bd74767fd19b323cb2ee1468f3c7a81edebe8c21f4d6153cd2edd2"
         }
       },
       "verifier_symbols": {
-        "tests::domain::rotation.test::rotation_draw::avoids_replaced_courses_unless_that_would_repeat_the_previous_week": {
-          "file": "tests/domain/rotation.test.ts",
-          "body_hash": "d17b1c9f889ac4daeaf33e42fbc5d3031b80bf593c1f11b3f1834cf3d47ddc3b"
-        },
         "tests::domain::rotation.test::rotation_draw::can_draw_every_eligible_course": {
           "file": "tests/domain/rotation.test.ts",
           "body_hash": "4ca7c34157beda3341c3bf9b0af74f5774c917c5a49f6c8a60747c6e8db017db"
+        },
+        "tests::domain::rotation.test::rotation_draw::gives_up_the_least_important_group_first_when_courses_run_out": {
+          "file": "tests/domain/rotation.test.ts",
+          "body_hash": "a85d62d94bc158fe099c573332a9606413b0f2f26fc6ab2969576bd890bbef91"
         },
         "tests::domain::rotation.test::rotation_draw::never_repeats_the_previous_week_when_six_or_more_courses_are_active": {
           "file": "tests/domain/rotation.test.ts",
@@ -394,7 +402,7 @@
         },
         "tests::domain::rotation.test::rotation_draw::rejects_a_draw_with_fewer_than_three_active_courses": {
           "file": "tests/domain/rotation.test.ts",
-          "body_hash": "17cc2edbe74688efba5009ee7d5e48a5125071dba72d8fc8c0cdc77aada6ed5d"
+          "body_hash": "8901c9cc63564701216722f376ec8c938b0f024c5aa2b91f607247f767578638"
         },
         "tests::domain::rotation.test::rotation_draw::repeats_only_as_many_courses_as_necessary_when_fewer_than_six_are_active": {
           "file": "tests/domain/rotation.test.ts",
