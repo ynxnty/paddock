@@ -153,7 +153,11 @@ export class InteractionRouter {
   }
 }
 
-async function respondEphemeral(interaction: RepliableInteraction, content: string): Promise<void> {
+/** Answers only the caller, whether or not the interaction was already deferred or answered. */
+export async function respondEphemeral(
+  interaction: RepliableInteraction,
+  content: string,
+): Promise<void> {
   const message = { content, flags: MessageFlags.Ephemeral } as const;
   if (interaction.deferred || interaction.replied) {
     await interaction.followUp(message);
