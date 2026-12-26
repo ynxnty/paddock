@@ -112,6 +112,8 @@ export class Outbox {
         return panels.publish(effect.panelKey);
       case "notify_user":
         return gateway.notifyUserOrFallback(effect.discordUserId, effect.content);
+      case "notify_admin_log":
+        return gateway.notifyAdminLog(effect.content);
       default:
         // Written by another version of the bot: keep it pending instead of dropping it.
         throw new Error(`Unsupported effect type: ${(effect as { type: string }).type}`);

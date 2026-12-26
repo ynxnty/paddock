@@ -18,15 +18,18 @@ const VIEW = { key: "queue", waitingCount: 3, sessionPlayerCount: 12 } as const;
 
 describe("discord_gateway", () => {
   let sent: string[];
+  let sentMessages: unknown[];
   let edited: string[];
   let editMessage: (id: string) => Promise<unknown>;
   let fetchChannel: (id: string) => Promise<unknown>;
   let fetchMember: (id: string) => Promise<unknown>;
 
+  let sendDirectMessage: (content: string) => Promise<unknown>;
   let roleMembers: () => { id: string }[];
 
   const gateway = () => {
     const client = {
+      users: { fetch: async () => ({ send: (content: string) => sendDirectMessage(content) }) },
       channels: { fetch: (id: string) => fetchChannel(id) },
       guilds: {
         fetch: async () => ({
@@ -46,6 +49,7 @@ describe("discord_gateway", () => {
   beforeEach(() => {
     roleMembers = () => [];
     sent = [];
+    sentMessages = [];
     edited = [];
     editMessage = async (id) => {
       edited.push(id);
@@ -56,8 +60,9 @@ describe("discord_gateway", () => {
       isSendable: () => true,
       isThread: () => false,
       messages: { edit: (id: string) => editMessage(id) },
-      send: async () => {
+      send: async (message: unknown) => {
         sent.push(channelId);
+        sentMessages.push(message);
         return { id: "new-message" };
       },
     });
@@ -107,5 +112,25 @@ describe("discord_gateway", () => {
 
     fetchMember = () => Promise.reject(apiError(0, 503));
     await expect(gateway().syncRecordHolderRole("r", "gone")).rejects.toThrow();
+  });
+
+  it("sends_a_notice_by_dm_and_mentions_the_player_in_the_channel_only_when_the_dm_fails", async () => {
+    const directMessages: string[] = [];
+    sendDirectMessage = async (content) => void directMessages.push(content);
+    await gateway().notifyUserOrFallback("42", "notice");
+    expect({ directMessages, sent }).toEqual({ directMessages: ["notice"], sent: [] });
+
+    sendDirectMessage = () => Promise.reject(apiError(50_007, 403));
+    await gateway().notifyUserOrFallback("42", "notice @everyone");
+    expect(sent).toEqual([VALID_ENV.NOTIFICATION_CHANNEL_ID]);
+    expect(sentMessages).toEqual([
+      { content: "<@42> notice @everyone", allowedMentions: { users: ["42"] } },
+    ]);
+  });
+
+  it("surfaces_a_notice_that_neither_dm_nor_channel_accepts_so_it_is_retried", async () => {
+    sendDirectMessage = () => Promise.reject(apiError(50_007, 403));
+    fetchChannel = () => Promise.reject(apiError(0, 503));
+    await expect(gateway().notifyUserOrFallback("42", "notice")).rejects.toThrow();
   });
 });

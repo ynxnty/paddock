@@ -27,6 +27,12 @@ export function formatPlayerId(numericId: number): string {
   return `P${String(numericId).padStart(4, "0")}`;
 }
 
+/** Reads a Player ID as people type it. Returns null when it is not one. */
+export function parsePlayerId(input: string): number | null {
+  const digits = /^P(\d{4,15})$/i.exec(input.trim())?.[1];
+  return digits === undefined ? null : Number(digits);
+}
+
 export function approvalQuorum(playerCount: number): number {
   return Math.floor(playerCount / 2) + 1;
 }

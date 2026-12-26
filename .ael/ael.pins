@@ -1,5 +1,33 @@
 {
   "entities": {
+    "invariant.inv_mod_02": {
+      "verifier_symbols": {
+        "tests::domain::penalty.test::penalty_rules::makes_the_restriction_indefinite_at_level_five_even_while_restricted": {
+          "file": "tests/domain/penalty.test.ts",
+          "body_hash": "87c46aeefe2e3faae46e75ad58da7d93cb5348aec2923716be1d31525aaf7924"
+        },
+        "tests::domain::penalty.test::penalty_rules::stacks_a_new_restriction_on_the_one_still_running": {
+          "file": "tests/domain/penalty.test.ts",
+          "body_hash": "15b7692e793fffcbbd814155dea56e82108673896a0cb307bff7903b9bf5901c"
+        }
+      }
+    },
+    "invariant.inv_mod_03": {
+      "verifier_symbols": {
+        "tests::app::penalties.test::player_penalties::decays_every_due_player_once_and_never_a_banned_one": {
+          "file": "tests/app/penalties.test.ts",
+          "body_hash": "175770a7ca40da0121d14a08bda544e48eb7adc892c9e5e368669b4134a44270"
+        },
+        "tests::domain::penalty.test::penalty_rules::decays_levels_one_to_four_once_per_thirty_days": {
+          "file": "tests/domain/penalty.test.ts",
+          "body_hash": "2b0d423d281290130f894a401a6ec09c8098237e4e3dee522b4b12c8916362a9"
+        },
+        "tests::domain::penalty.test::penalty_rules::never_decays_level_five": {
+          "file": "tests/domain/penalty.test.ts",
+          "body_hash": "d5db2214e72922f281c195accb36a18580d33367e021b4c00af38a92bace33c1"
+        }
+      }
+    },
     "invariant.inv_player_01": {
       "verifier_symbols": {
         "tests::app::players.test::player_registration::keeps_player_id_rating_and_discipline_when_a_rejoining_user_registers_again": {
@@ -134,6 +162,20 @@
         }
       }
     },
+    "operation.app::decay_penalties": {
+      "signatures": {
+        "src::app::penalties::decayPenalties": {
+          "file": "src/app/penalties.ts",
+          "signature_hash": "52a79bca50bab3c302266e2fa9aae852458472009c291d0c39da3a12bece14b5"
+        }
+      },
+      "verifier_symbols": {
+        "tests::app::penalties.test::player_penalties::decays_every_due_player_once_and_never_a_banned_one": {
+          "file": "tests/app/penalties.test.ts",
+          "body_hash": "175770a7ca40da0121d14a08bda544e48eb7adc892c9e5e368669b4134a44270"
+        }
+      }
+    },
     "operation.app::initialize_database": {
       "signatures": {
         "src::app::startup::initializeDatabase": {
@@ -183,6 +225,28 @@
         "tests::app::outbox.test::discord_outbox::syncs_the_current_record_holder_even_when_retries_run_out_of_order": {
           "file": "tests/app/outbox.test.ts",
           "body_hash": "2362a66983602224d7d4380bd4bb5b208626e3d0a07fed7fc0cc3e67c46cb6e2"
+        }
+      }
+    },
+    "operation.app::record_violation": {
+      "signatures": {
+        "src::app::penalties::recordViolation": {
+          "file": "src/app/penalties.ts",
+          "signature_hash": "069f312393057701b5584eb9fb64291eaf8e50a4d799da493ef3afc59db6e301"
+        }
+      },
+      "verifier_symbols": {
+        "tests::app::penalties.test::player_penalties::escalates_repeated_violations_and_notifies_the_player_each_time": {
+          "file": "tests/app/penalties.test.ts",
+          "body_hash": "29f450d01e44eba8c4cb78194f37421ecdf16818a6984722a4f2bc4f66a60db3"
+        },
+        "tests::app::penalties.test::player_penalties::leaves_no_penalty_or_notice_when_the_surrounding_transaction_fails": {
+          "file": "tests/app/penalties.test.ts",
+          "body_hash": "0c613fe76d69d5ab20e941d0b8bf68c7c520a6620901a290baf3ea3c1da555db"
+        },
+        "tests::app::penalties.test::player_penalties::settles_overdue_decay_before_counting_a_new_violation": {
+          "file": "tests/app/penalties.test.ts",
+          "body_hash": "d3229a8d60d29e377c3079e24ab2fd6874a1e7e52874dd42d5fd8bd10bb2041f"
         }
       }
     },
@@ -249,6 +313,40 @@
         "tests::app::worker.test::polling_worker::skips_a_tick_while_the_previous_one_is_still_running": {
           "file": "tests/app/worker.test.ts",
           "body_hash": "567160a3975923ffe31709b8a1756435fb8201dc892415768759526693cc6a36"
+        }
+      }
+    },
+    "operation.app::set_penalty_level": {
+      "signatures": {
+        "src::app::penalties::setPenaltyLevel": {
+          "file": "src/app/penalties.ts",
+          "signature_hash": "3e1fdfed974c53fe1c145a593869545919d0b9470fa0c1fc318d167521d91290"
+        }
+      },
+      "verifier_symbols": {
+        "tests::app::penalties.test::player_penalties::changes_nothing_when_the_target_does_not_exist": {
+          "file": "tests/app/penalties.test.ts",
+          "body_hash": "b12a0c98df985b232f2d5618a89959556934e731bdf7ac06d06a136900d77e63"
+        },
+        "tests::app::penalties.test::player_penalties::lets_staff_set_any_level_and_records_who_did_it": {
+          "file": "tests/app/penalties.test.ts",
+          "body_hash": "a10249789268b81b54a74312cc126e1497b86735dcd12ed818c180a34a54bd87"
+        },
+        "tests::app::penalties.test::player_penalties::words_a_reduction_to_level_one_as_a_change_and_not_as_a_warning": {
+          "file": "tests/app/penalties.test.ts",
+          "body_hash": "934945b33f5f649442edd54b050782a0d88bac0c8db1c754e0834e6ea7c4534c"
+        },
+        "tests::discord::adminPenalty.test::admin_penalty_command::explains_the_player_id_format_when_the_target_is_not_found": {
+          "file": "tests/discord/adminPenalty.test.ts",
+          "body_hash": "ded456380cb323f9b3e19a30defd00c884b8df8ccae92559598eb33cf31abbed"
+        },
+        "tests::discord::adminPenalty.test::admin_penalty_command::passes_the_input_on_and_shows_the_new_restriction_only_to_staff": {
+          "file": "tests/discord/adminPenalty.test.ts",
+          "body_hash": "9d3b736cbf7e8060a137a5df197ceaf38572a7acb76e7c74bf3094e23f6add70"
+        },
+        "tests::domain::penalty.test::penalty_rules::reads_player_ids_as_staff_type_them": {
+          "file": "tests/domain/penalty.test.ts",
+          "body_hash": "9407ffd8d25221d02e4609109d1f42638d6e9f22075c07ba9f922d37eef42b7a"
         }
       }
     },
@@ -396,6 +494,24 @@
         }
       }
     },
+    "operation.discord::deliver_player_notice": {
+      "signatures": {
+        "src::discord::bot::createDiscordGateway": {
+          "file": "src/discord/bot.ts",
+          "signature_hash": "f02816a5b4a894b94f9cc74db25445c3b9a74bbc86d5e2a5ce7cf3be1f8dbc1d"
+        }
+      },
+      "verifier_symbols": {
+        "tests::discord::gateway.test::discord_gateway::sends_a_notice_by_dm_and_mentions_the_player_in_the_channel_only_when_the_dm_fails": {
+          "file": "tests/discord/gateway.test.ts",
+          "body_hash": "5c63e2864b10304f69ac658e9f4349a9ccfa9330c5e88d08194b4ee3f3f0f063"
+        },
+        "tests::discord::gateway.test::discord_gateway::surfaces_a_notice_that_neither_dm_nor_channel_accepts_so_it_is_retried": {
+          "file": "tests/discord/gateway.test.ts",
+          "body_hash": "d5f7f9fe466edefbd54cccf08018f6940ed0832f576f400c74554719e4711ab8"
+        }
+      }
+    },
     "operation.discord::render_player_status": {
       "signatures": {
         "src::discord::players::renderPlayerStatus": {
@@ -441,6 +557,44 @@
         "tests::discord::router.test::interaction_router::reports_handler_errors_and_tells_the_user_even_after_a_deferred_reply": {
           "file": "tests/discord/router.test.ts",
           "body_hash": "ca88d5259c26bd343eae114c3255871137707facced565934145bf7d7e949721"
+        }
+      }
+    },
+    "operation.domain::apply_penalty_and_decay": {
+      "signatures": {
+        "src::domain::penalty::addPenalty": {
+          "file": "src/domain/penalty.ts",
+          "signature_hash": "e4d90cf1f616444c94bb3322b6be4359bc19dcde42372ad402a06b541f2ffe41"
+        },
+        "src::domain::penalty::decayPenalty": {
+          "file": "src/domain/penalty.ts",
+          "signature_hash": "ae4d5aa2dde79ee0738119f2d16fa376b2e14db2f72cbd89d08e061d95881c5e"
+        },
+        "src::domain::penalty::isQueueRestricted": {
+          "file": "src/domain/penalty.ts",
+          "signature_hash": "742d669d203e31f28161d2bc12b2a78c8b8d9dfa4c6a8571a2e89b2ec03a0458"
+        },
+        "src::domain::penalty::overridePenalty": {
+          "file": "src/domain/penalty.ts",
+          "signature_hash": "2ffbe78a2d2d30a9f88bea4c51b763a13ca46cf4b0b1a083d0015d902a7aeb73"
+        }
+      },
+      "verifier_symbols": {
+        "tests::domain::penalty.test::penalty_rules::accepts_only_levels_zero_to_five": {
+          "file": "tests/domain/penalty.test.ts",
+          "body_hash": "c80a4eee745a0bb887b6a5405082a3a6d265d9f1c7868d171eea59f23835351b"
+        },
+        "tests::domain::penalty.test::penalty_rules::raises_one_level_per_violation_with_the_restriction_of_the_new_level": {
+          "file": "tests/domain/penalty.test.ts",
+          "body_hash": "724fbc4099cf0345db4d585f51fff1c2987039ca54d2172b129f8201f13db03a"
+        },
+        "tests::domain::penalty.test::penalty_rules::restarts_the_restriction_and_the_decay_interval_on_a_staff_override": {
+          "file": "tests/domain/penalty.test.ts",
+          "body_hash": "a576b7365f0abcfba949b9892def806e1a2622db7f2de1361ae242a60c0b9d88"
+        },
+        "tests::domain::penalty.test::penalty_rules::restricts_until_the_expiry_and_not_at_levels_zero_and_one": {
+          "file": "tests/domain/penalty.test.ts",
+          "body_hash": "dce64c84885b5966d8ab67e73b5a91dee0e77cbb90bd2abc6392f2dcf354608f"
         }
       }
     },

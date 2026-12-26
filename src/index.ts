@@ -1,6 +1,7 @@
 import pino from "pino";
 import {
   advanceMapRotation,
+  decayPenalties,
   ErrorReporter,
   getPlayerStatus,
   initializeDatabase,
@@ -9,12 +10,14 @@ import {
   PollingWorker,
   registerPlayer,
   runRotationAction,
+  setPenaltyLevel,
   setupPanels,
   updatePlayerIgn,
 } from "./app/index.js";
 import { loadMapConfig, parseEnv } from "./config/index.js";
 import { openDatabase } from "./db/index.js";
 import {
+  createAdminPenaltyHandler,
   createAdminRotationHandler,
   createAdminSetupHandler,
   createDiscordClient,
@@ -95,6 +98,7 @@ export async function bootstrap(): Promise<void> {
           }
         },
       },
+      { name: "penalty decay", run: () => decayPenalties(dbHandle) },
       { name: "map rotation", run: () => advanceMapRotation(dbHandle) },
       { name: "outbox", run: () => outbox.processDue() },
     ],
@@ -108,6 +112,10 @@ export async function bootstrap(): Promise<void> {
     .command(
       "admin setup",
       createAdminSetupHandler(() => setupPanels({ dbHandle, outbox })),
+    )
+    .command(
+      "admin penalty",
+      createAdminPenaltyHandler((override) => setPenaltyLevel(dbHandle, override)),
     )
     .command(
       "admin rotation",
