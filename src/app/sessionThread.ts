@@ -1,4 +1,6 @@
 import {
+  countDnfVotes,
+  countProofs,
   type DatabaseHandle,
   findCourses,
   findPersistentMessage,
@@ -10,9 +12,12 @@ import {
   saveSessionThread,
 } from "../db/index.js";
 import {
+  assessSubmission,
   explainCancellation,
+  findTableIssues,
   hasMajority,
   isTerminalSessionState,
+  tallyApprovals,
   tallyVotes,
 } from "../domain/index.js";
 import type { DiscordGateway, SessionView } from "./ports.js";
@@ -101,6 +106,9 @@ function readView(db: PaddockDatabase, session: SessionRecord): SessionView {
       participants.length - 1,
     ),
   };
+  const proofCount = countProofs(db, session.id);
+  const dnfVotes = countDnfVotes(db, session.id);
+  const { duplicateRanks, missingRanks } = findTableIssues(participants);
   return {
     sessionId: session.id,
     state: session.state,
@@ -110,13 +118,30 @@ function readView(db: PaddockDatabase, session: SessionRecord): SessionView {
     hostDiscordId: host?.discordUserId ?? null,
     roomId: session.roomId,
     participants: participants.map((entry) => ({
+      playerId: entry.playerId,
+      ign: entry.ign,
       discordUserId: entry.discordUserId,
       ready: entry.readyAt !== null,
       votedCourseId: entry.votedCourseId,
       hostDeclined: entry.hostDeclined,
       hostVolunteered: entry.hostVolunteered,
+      declaredRank: entry.declaredRank,
+      isDnf: entry.isDnf,
+      dnfVotes: tallyVotes(dnfVotes.get(entry.playerId) ?? 0, participants.length),
+      approved: entry.approvedAt !== null,
+      mmr:
+        entry.mmrBefore === null || entry.mmrAfter === null
+          ? null
+          : { before: entry.mmrBefore, after: entry.mmrAfter },
     })),
     support,
+    submission: {
+      proofCount,
+      duplicateRanks,
+      missingRanks,
+      isApprovable: assessSubmission(participants, proofCount) === "approvable",
+      approval: tallyApprovals(participants),
+    },
     cancellation:
       session.state === "CANCELLED"
         ? explainCancellation({

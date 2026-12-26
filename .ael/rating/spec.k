@@ -43,6 +43,20 @@ impl.Bind(ref.component("domain").operation("calculate_mmr_from_mu")) {
     ]
 }
 
+impl.Bind(ref.component("domain").operation("rate_completed_session")) {
+    code = [impl.symbol("rateStandings", "src/domain/rating.ts")]
+    verified_by = [
+        impl.symbol("rating_formula::moves_two_new_players_apart_by_the_same_amount"),
+        impl.symbol("rating_formula::rates_tied_players_alike_whatever_the_order_of_the_input"),
+        impl.symbol("submission::treats_all_dnf_players_as_tied_for_last"),
+    ]
+}
+
 impl.Bind(ref.invariant("inv_rating_01")) {
-    unverified = [impl.Gap { reason = "Pending full OpenSkill session settlement implementation and Vitest verifier" }]
+    verified_by = [
+        impl.symbol("submission::rates_everyone_once_when_the_quorum_approves"),
+        impl.symbol("submission::goes_to_staff_as_soon_as_half_of_the_players_are_dnf"),
+        impl.symbol("submission::goes_to_staff_after_thirty_minutes_even_if_only_one_approval_is_missing"),
+        impl.symbol("session_progress::cancels_without_penalties_when_a_majority_agrees_and_deletes_the_thread"),
+    ]
 }

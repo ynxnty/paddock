@@ -1,5 +1,5 @@
 import { type Client, DiscordAPIError } from "discord.js";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { parseEnv } from "../../src/config/index.js";
 import { createDiscordGateway } from "../../src/discord/index.js";
 import { VALID_ENV } from "../support/env.js";
@@ -165,6 +165,32 @@ describe("discord_gateway", () => {
     });
     expect(sent).toEqual([VALID_ENV.TA_APPROVAL_CHANNEL_ID]);
     expect(JSON.stringify(sentMessages)).toContain("ta:approve:7");
+  });
+
+  it("uploads_its_own_copy_of_a_result_proof_and_retries_when_the_image_is_unavailable", async () => {
+    const proof = {
+      id: 3,
+      sessionId: 7,
+      submittedByDiscordId: "42",
+      attachmentUrl: "https://cdn.discordapp.com/ephemeral-attachments/1/2/Result.png?ex=1",
+      archiveMessageId: null,
+    };
+    const download = vi.spyOn(globalThis, "fetch");
+    download.mockResolvedValueOnce(new Response("image"));
+    expect(await gateway().archiveProof(proof)).toBe("new-message");
+    expect(sent).toEqual([VALID_ENV.PROOF_ARCHIVE_CHANNEL_ID]);
+    expect(sentMessages).toEqual([
+      {
+        content: expect.stringMatching(/Session #7.*<@42>/),
+        allowedMentions: { parse: [] },
+        files: [{ attachment: Buffer.from("image"), name: "session-7-proof-3.png" }],
+      },
+    ]);
+
+    download.mockResolvedValueOnce(new Response("expired", { status: 404 }));
+    await expect(gateway().archiveProof(proof)).rejects.toThrow("404");
+    expect(sent).toHaveLength(1);
+    download.mockRestore();
   });
 
   it("surfaces_a_notice_that_neither_dm_nor_channel_accepts_so_it_is_retried", async () => {

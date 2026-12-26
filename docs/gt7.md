@@ -145,11 +145,11 @@ courses:
 
 #### `SUBMITTING` の厳密ルールと不変条件
 * **`REQ-SESSION-02` 衝突許容の自己申告**：順位選択は先取りロックを行わず自由に選択・修正可能とし、現在の申告状況 Embed に重複順位・未入力者を警告表示する。
-* **`REQ-SESSION-03` DNF 代理指定と解除**：無応答・途中切断者の **DNF** 代理指定は「**Host** の即時指定」または「参加者の過半数（`floor(N/2)+1`）の投票」で反映する。確定前に本人自身が順位を申告し直した場合は **DNF** 指定を上書き解除する。
-* **`REQ-SESSION-04` Result Proof 提出と永続アーカイブ**：`/session proof` で画像（MIME/拡張子検証）を提出する。提出時（または `COMPLETED` 時）に Bot は画像を `PROOF_ARCHIVE_CHANNEL_ID` へセッションID付きで転載し、スレッド自動削除後も証跡を永続化する。
+* **`REQ-SESSION-03` DNF 代理指定と解除**：無応答・途中切断者の **DNF** 代理指定は「**Host** の即時指定」または「参加者の過半数（`floor(N/2)+1`）の投票」で反映する。`N` は **Host** と対象者を含む全参加者数とする。本人が自分を指定した場合も即時に反映する。確定前に本人自身が順位を申告し直した場合は **DNF** 指定を上書き解除する。
+* **`REQ-SESSION-04` Result Proof 提出と永続アーカイブ**：`/session proof` で画像（PNG / JPEG / WebP・10MB以下、MIMEと拡張子の両方を検証）を提出する。受理した画像はスレッド内の全員に表示する。提出時（または `COMPLETED` 時）に Bot は画像を `PROOF_ARCHIVE_CHANNEL_ID` へセッションID付きで転載し、スレッド自動削除後も証跡を永続化する。
 * **`INV-SESSION-02` 結果確定バリデーション**：全N名分の順位または **DNF** が揃い、完走者の順位に重複・欠番（`1..K` の連番）がなく、かつ **Result Proof** が1枚以上登録されている状態でのみ **Submission Approval** の押下および完了を許可する。
 * **`INV-SESSION-03` 変更時の全承認リセット**：順位申告または **DNF** 状態が1件でも変更された瞬間、既存の **Submission Approval** は全員分 0 件にリセットする。
-* **`INV-SESSION-04` DNF 者の承認制限と大量 DNF 時のエスカレーション**：**DNF** 状態の **Player** は **Submission Approval** を行えない。また、**DNF** が半数以上となり有効完走者が定足数（`floor(N/2)+1`）未満となった場合は自動確定せず **`DISPUTED`** へ遷移させて **Staff** の確認を求める。
+* **`INV-SESSION-04` DNF 者の承認制限と大量 DNF 時のエスカレーション**：**DNF** 状態の **Player** は **Submission Approval** を行えない。また、**DNF** が半数以上となり有効完走者が定足数（`floor(N/2)+1`）未満となった場合は、その時点で自動確定せず **`DISPUTED`** へ遷移させて **Staff** の確認を求める。
 
 ### 4.4 レーティング計算（OpenSkill）
 
@@ -237,6 +237,7 @@ courses:
 | `queue_entries` | `player_id`（PK）, `priority`（優先復帰フラグ）, `enqueued_at` |
 | `sessions` | `id`, `season_id`, `state`（8状態）, `thread_id`, `host_player_id`, `rotation_course_ids_json`, `selected_course_id`, `room_id`, `expires_at`, `thread_deleted_at`, `created_at`, `completed_at` |
 | `session_participants` | `(session_id, player_id)` PK, `ready_at`, `voted_course_id`, `host_declined`, `host_volunteered`, `host_change_voted`, `cancel_voted`, `finish_voted`, `declared_rank`, `is_dnf`, `approved_at`, `final_rank`, `mmr_before`, `mmr_after` |
+| `session_dnf_votes` | `(session_id, target_player_id, voter_player_id)` PK（**DNF** 代理指定の投票） |
 | `session_proofs` | `id`, `session_id`, `submitted_by_player_id`, `attachment_url`, `archive_message_id`, `created_at` |
 | `ta_submissions` | `id`, `player_id`, `course_id`, `time_ms`, `video_url`, `status` (`PENDING` / `APPROVED` / `REJECTED` / `REVOKED`), `reviewed_by_discord_id`, `reason`, `submitted_at`, `reviewed_at` |
 | `reports` | `id`, `session_id`, `reporter_player_id`, `target_player_id`, `category` (`malicious` / `unclean`), `video_url`, `status` (`PENDING` / `APPROVED` / `REJECTED`), `reviewed_by_discord_id`, `created_at` |

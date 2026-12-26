@@ -9,6 +9,8 @@ export type DiscordEffect =
   | { type: "delete_thread"; threadId: string }
   /** With `repost`, the message moves to the end of the thread and notifies the Players again. */
   | { type: "sync_session_thread"; sessionId: number; repost?: true }
+  /** Copies the image to the proof archive, where it outlives the thread. */
+  | { type: "archive_proof"; proofId: number }
   | { type: "request_ta_review"; submissionId: number }
   | { type: "sync_record_holder_role"; courseId: string }
   | { type: "update_embed"; panelKey: PanelKey }

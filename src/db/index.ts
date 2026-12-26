@@ -38,7 +38,12 @@ export {
   type PersistentMessage,
   savePersistentMessage,
 } from "./repositories/persistentMessages.js";
-export { insertSeasonRating } from "./repositories/playerSeasonRatings.js";
+export {
+  findSeasonRating,
+  insertSeasonRating,
+  type SeasonRating,
+  saveSeasonRating,
+} from "./repositories/playerSeasonRatings.js";
 export {
   findPlayer,
   findPublicPlayerProfile,
@@ -61,21 +66,35 @@ export {
   clearHostChangeVotes,
   findActiveSessionId,
   findSession,
+  findSessionIdByThread,
   insertSession,
   listExpiredSessions,
   listParticipants,
   listThreadsToDelete,
   markReady,
+  markSessionCompleted,
   markThreadDeletionQueued,
   type SessionParticipant,
   type SessionRecord,
+  saveApproval,
+  saveFinalResult,
   saveParticipantChoice,
   saveSelectedCourse,
   saveSessionHost,
   saveSessionRoomId,
   saveSessionState,
   saveSessionThread,
+  saveSubmissionTable,
 } from "./repositories/sessions.js";
+export {
+  clearDnfVotes,
+  countDnfVotes,
+  countProofs,
+  findProof,
+  insertProof,
+  saveProofArchive,
+  toggleDnfVote,
+} from "./repositories/submissions.js";
 export {
   findRecordHolder,
   findTaStanding,

@@ -1,3 +1,4 @@
+import { extname } from "node:path";
 import {
   ChannelType,
   Client,
@@ -12,6 +13,8 @@ import type { EnvConfig } from "../config/index.js";
 import { type PanelMessage, renderPanel } from "./panels.js";
 import { renderSessionMessage, type SessionMessage } from "./sessionMessage.js";
 import { renderTaReview } from "./timeAttack.js";
+
+const DOWNLOAD_TIMEOUT_MS = 30_000;
 
 /** The bot opened the thread itself, so missing access can only be about the invited user. */
 const UNINVITABLE_CODES = [
@@ -155,6 +158,26 @@ export function createDiscordGateway(client: Client, env: EnvConfig): DiscordGat
           allowedMentions: { users: [discordUserId] },
         });
       }
+    },
+    async archiveProof({ id, sessionId, submittedByDiscordId, attachmentUrl }) {
+      // discord.js would upload the error page of an expired URL as if it were the image.
+      const image = await fetch(attachmentUrl, {
+        signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS),
+      });
+      if (!image.ok) {
+        throw new Error(`Result Proof ${id} could not be downloaded: HTTP ${image.status}`);
+      }
+      const file = {
+        attachment: Buffer.from(await image.arrayBuffer()),
+        name: `session-${sessionId}-proof-${id}${extname(new URL(attachmentUrl).pathname)}`,
+      };
+      const channel = await fetchSendableChannel(env.PROOF_ARCHIVE_CHANNEL_ID);
+      const message = await channel.send({
+        content: `Session #${sessionId} のResult Proof（提出者: <@${submittedByDiscordId}>）`,
+        allowedMentions: { parse: [] },
+        files: [file],
+      });
+      return message.id;
     },
     async requestTaReview(submission) {
       const channel = await fetchSendableChannel(env.TA_APPROVAL_CHANNEL_ID);

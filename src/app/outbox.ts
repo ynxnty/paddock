@@ -2,11 +2,13 @@ import {
   completeEffect,
   type DatabaseHandle,
   findIncompleteEffect,
+  findProof,
   findRecordHolder,
   findTaSubmission,
   listDueEffectIds,
   makeIncompleteEffectsDue,
   rescheduleEffect,
+  saveProofArchive,
 } from "../db/index.js";
 import type { DiscordEffect } from "../domain/index.js";
 import type { PanelPublisher } from "./panels.js";
@@ -124,6 +126,14 @@ export class Outbox {
         return gateway.deleteThread(effect.threadId);
       case "sync_session_thread":
         return syncSessionThread(this.options.dbHandle, gateway, effect, this.clock());
+      case "archive_proof": {
+        const { db } = this.options.dbHandle;
+        const proof = findProof(db, effect.proofId);
+        if (proof?.archiveMessageId === null) {
+          saveProofArchive(db, proof.id, await gateway.archiveProof(proof));
+        }
+        return;
+      }
       case "request_ta_review": {
         const submission = findTaSubmission(this.options.dbHandle.db, effect.submissionId);
         if (submission?.status === "PENDING") {

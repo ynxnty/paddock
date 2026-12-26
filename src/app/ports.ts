@@ -1,4 +1,10 @@
-import type { CancellationReason, SessionState, TaSubmission, VoteTally } from "../domain/index.js";
+import type {
+  CancellationReason,
+  ResultProof,
+  SessionState,
+  TaSubmission,
+  VoteTally,
+} from "../domain/index.js";
 
 export interface PanelCourse {
   id: string;
@@ -29,16 +35,36 @@ export interface SessionView {
   roomId: string | null;
   participants: SessionViewParticipant[];
   support: { hostChange: VoteTally; cancel: VoteTally; finish: VoteTally };
+  submission: SubmissionView;
   /** Null unless the Session is cancelled. */
   cancellation: CancellationReason | null;
 }
 
+/** How far the result table is from being approved. */
+export interface SubmissionView {
+  proofCount: number;
+  duplicateRanks: number[];
+  missingRanks: number[];
+  /** The table is complete and has a Result Proof. */
+  isApprovable: boolean;
+  approval: VoteTally;
+}
+
 export interface SessionViewParticipant {
+  playerId: number;
   discordUserId: string;
+  ign: string;
   ready: boolean;
   votedCourseId: string | null;
   hostDeclined: boolean;
   hostVolunteered: boolean;
+  declaredRank: number | null;
+  isDnf: boolean;
+  /** Votes by other Players to mark this one as DNF. */
+  dnfVotes: VoteTally;
+  approved: boolean;
+  /** Null until the Session is completed. */
+  mmr: { before: number; after: number } | null;
 }
 
 /**
@@ -60,6 +86,8 @@ export interface DiscordGateway {
   /** Leaves the role on the given member only, or on nobody when null. */
   syncRecordHolderRole(roleId: string, holderDiscordId: string | null): Promise<void>;
   notifyUserOrFallback(discordUserId: string, content: string): Promise<void>;
+  /** Uploads a copy of the image to the proof archive channel. Returns the message ID. */
+  archiveProof(proof: ResultProof): Promise<string>;
   /** Posts the submission with approve and reject buttons for Staff. */
   requestTaReview(submission: TaSubmission): Promise<void>;
   notifyAdminLog(content: string): Promise<void>;
