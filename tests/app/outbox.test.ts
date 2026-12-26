@@ -6,6 +6,7 @@ import { FakeDiscord, openInitializedDatabase } from "../support/app.js";
 const PANEL_SETTINGS = {
   channelIds: { queue: "queue-ch", rotation: "rotation-ch", ta_ranking: "ta-ch" },
   sessionPlayerCount: 12,
+  taRankingLimit: 10,
 };
 
 describe("discord_outbox", () => {

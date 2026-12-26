@@ -55,6 +55,7 @@ describe("map_rotation", () => {
         gateway: discord,
         channelIds: { queue: "queue-ch", rotation: "rotation-ch", ta_ranking: "ta-ch" },
         sessionPlayerCount: 12,
+        taRankingLimit: 10,
       }),
       onEffectFailure: () => {},
       clock: () => now,

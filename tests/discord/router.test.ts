@@ -4,7 +4,7 @@ import { InteractionRouter } from "../../src/discord/index.js";
 
 const STAFF_ROLE = "100000000000000011";
 
-type Kind = "command" | "button" | "select" | "modal";
+type Kind = "command" | "button" | "select" | "modal" | "autocomplete";
 
 /** The subset of a discord.js interaction the router relies on, recording what the user sees. */
 function fakeInteraction(kind: Kind, target: string, roles: string[] = []) {
@@ -22,6 +22,7 @@ function fakeInteraction(kind: Kind, target: string, roles: string[] = []) {
     isButton: () => kind === "button",
     isAnySelectMenu: () => kind === "select",
     isModalSubmit: () => kind === "modal",
+    isAutocomplete: () => kind === "autocomplete",
     reply: async (message: { content: string }) => {
       if (interaction.replied || interaction.deferred) {
         throw new Error("InteractionAlreadyReplied");
@@ -67,6 +68,22 @@ describe("interaction_router", () => {
     await router.handle(fakeInteraction("modal", "session:room_modal:9").interaction);
 
     expect(calls).toEqual(["history", "register", "button 7", "select 8", "modal 9"]);
+  });
+
+  it("suggests_option_values_and_reports_a_failure_without_replying", async () => {
+    router
+      .autocomplete("ta submit", async () => void calls.push("suggest"))
+      .autocomplete("register", async () => {
+        throw new Error("boom");
+      });
+
+    await router.handle(fakeInteraction("autocomplete", "ta submit").interaction);
+    const failed = fakeInteraction("autocomplete", "register");
+    await router.handle(failed.interaction);
+
+    expect(calls).toEqual(["suggest"]);
+    expect(errors).toEqual(["/register autocomplete: boom"]);
+    expect(failed.replies).toEqual([]);
   });
 
   it("rejects_non_staff_from_admin_commands_and_staff_components", async () => {

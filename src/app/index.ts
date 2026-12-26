@@ -17,8 +17,21 @@ export {
   type UpdateIgnResult,
   updatePlayerIgn,
 } from "./players.js";
-export type { DiscordGateway, PanelCourse, PanelView } from "./ports.js";
+export type { DiscordGateway, PanelCourse, PanelView, RankedCourse } from "./ports.js";
 export { advanceMapRotation, type RotationReport, runRotationAction } from "./rotation.js";
 export { GracefulShutdown, type GracefulShutdownOptions } from "./shutdown.js";
 export { initializeDatabase } from "./startup.js";
+export {
+  type CourseChoice,
+  listCourseChoices,
+  type ReviewTimeAttackResult,
+  type RevokeTimeAttackResult,
+  reviewTimeAttack,
+  revokeTimeAttack,
+  type SubmitTimeAttackResult,
+  submitTimeAttack,
+  type TimeAttackEntry,
+  type TimeAttackReview,
+  type TimeAttackRevocation,
+} from "./timeAttack.js";
 export { type PollingTask, PollingWorker, type PollingWorkerOptions } from "./worker.js";

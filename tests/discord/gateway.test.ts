@@ -93,18 +93,38 @@ describe("discord_gateway", () => {
 
   it("moves_the_record_holder_role_from_every_other_member_to_the_holder", async () => {
     const roleOwners = new Set(["old", "older"]);
-    fetchMember = async (id) => ({ id, roles: { add: async () => void roleOwners.add(id) } });
-    roleMembers = () =>
-      [...roleOwners].map((id) => ({
-        id,
-        roles: { remove: async () => void roleOwners.delete(id) },
-      }));
+    fetchMember = async (id) => ({
+      id,
+      roles: {
+        add: async () => void roleOwners.add(id),
+        remove: async () => void roleOwners.delete(id),
+      },
+    });
+    roleMembers = () => [...roleOwners].map((id) => ({ id }));
 
     await gateway().syncRecordHolderRole("r", "new");
     expect([...roleOwners]).toEqual(["new"]);
 
     await gateway().syncRecordHolderRole("r", null);
     expect([...roleOwners]).toEqual([]);
+  });
+
+  it("takes_the_role_from_the_previous_holder_before_discord_js_has_cached_it", async () => {
+    const roleOwners = new Set<string>();
+    fetchMember = async (id) => ({
+      id,
+      roles: {
+        add: async () => void roleOwners.add(id),
+        remove: async () => void roleOwners.delete(id),
+      },
+    });
+    // discord.js lists a new role member only after the gateway event arrives.
+    roleMembers = () => [];
+    const discord = gateway();
+
+    await discord.syncRecordHolderRole("r", "first");
+    await discord.syncRecordHolderRole("r", "second");
+    expect([...roleOwners]).toEqual(["second"]);
   });
 
   it("skips_a_departed_record_holder_but_surfaces_other_errors", async () => {
@@ -126,6 +146,25 @@ describe("discord_gateway", () => {
     expect(sentMessages).toEqual([
       { content: "<@42> notice @everyone", allowedMentions: { users: ["42"] } },
     ]);
+  });
+
+  it("posts_a_time_attack_submission_to_the_approval_channel", async () => {
+    await gateway().requestTaReview({
+      id: 7,
+      courseId: "spa",
+      courseName: "Spa",
+      playerId: 1,
+      discordUserId: "42",
+      ign: "Alice",
+      timeMs: 114_321,
+      videoUrl: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+      status: "PENDING",
+      submittedAt: 0,
+      reviewedByDiscordId: null,
+      reason: null,
+    });
+    expect(sent).toEqual([VALID_ENV.TA_APPROVAL_CHANNEL_ID]);
+    expect(JSON.stringify(sentMessages)).toContain("ta:approve:7");
   });
 
   it("surfaces_a_notice_that_neither_dm_nor_channel_accepts_so_it_is_retried", async () => {

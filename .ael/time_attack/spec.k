@@ -62,10 +62,69 @@ ael.Operation(ref.component("app"), "review_or_revoke_time_attack") {
     ]
 }
 
+impl.Bind(ref.component("app").operation("submit_time_attack")) {
+    code = [
+        impl.symbol("submitTimeAttack", "src/app/timeAttack.ts"),
+        impl.symbol("listCourseChoices", "src/app/timeAttack.ts"),
+    ]
+    verified_by = [
+        impl.symbol("time_attack_input::normalizes_lap_times_to_milliseconds"),
+        impl.symbol("time_attack_input::rejects_lap_times_in_any_other_format"),
+        impl.symbol("time_attack_input::accepts_every_kind_of_youtube_video_link"),
+        impl.symbol("time_attack_input::rejects_links_that_are_not_youtube_videos"),
+        impl.symbol("time_attack::sends_an_accepted_submission_to_staff_review"),
+        impl.symbol("time_attack::rejects_invalid_input_and_unregistered_players_without_saving"),
+        impl.symbol("time_attack::accepts_any_active_course_but_no_inactive_one"),
+        impl.symbol("time_attack::finds_course_choices_by_id_or_name"),
+        impl.symbol("ta_submit_command::passes_the_input_on_and_confirms_only_to_the_player"),
+        impl.symbol("ta_submit_command::explains_each_refusal"),
+        impl.symbol("ta_submit_command::suggests_at_most_25_courses"),
+    ]
+}
+
+impl.Bind(ref.component("app").operation("review_or_revoke_time_attack")) {
+    code = [
+        impl.symbol("reviewTimeAttack", "src/app/timeAttack.ts"),
+        impl.symbol("revokeTimeAttack", "src/app/timeAttack.ts"),
+        impl.symbol("listCourseRanking", "src/db/repositories/timeAttacks.ts"),
+        impl.symbol("findRecordHolder", "src/db/repositories/timeAttacks.ts"),
+        impl.symbol("renderTaReview", "src/discord/timeAttack.ts"),
+    ]
+    verified_by = [
+        impl.symbol("time_attack::ranks_each_players_personal_best_and_keeps_the_full_history"),
+        impl.symbol("time_attack::limits_the_ranking_and_follows_the_current_rotation"),
+        impl.symbol("time_attack::shows_a_changed_ign_in_the_ranking"),
+        impl.symbol("time_attack::gives_the_record_holder_role_to_the_earliest_submission_of_the_fastest_time"),
+        impl.symbol("time_attack::tells_the_player_the_result_and_the_rejection_reason"),
+        impl.symbol("time_attack::applies_only_the_first_of_two_reviews"),
+        impl.symbol("time_attack::revokes_a_record_and_recomputes_the_ranking_and_record_holder"),
+        impl.symbol("time_attack::leaves_nobody_as_record_holder_when_the_only_record_is_revoked"),
+        impl.symbol("time_attack::revokes_only_approved_records_and_only_once"),
+        impl.symbol("discord_gateway::posts_a_time_attack_submission_to_the_approval_channel"),
+        impl.symbol("discord_gateway::moves_the_record_holder_role_from_every_other_member_to_the_holder"),
+        impl.symbol("discord_gateway::takes_the_role_from_the_previous_holder_before_discord_js_has_cached_it"),
+        impl.symbol("ta_review::shows_staff_the_evidence_with_buttons_only_while_pending"),
+        impl.symbol("ta_review::approves_and_replaces_the_buttons_with_the_result"),
+        impl.symbol("ta_review::refreshes_the_message_and_tells_staff_when_someone_else_reviewed_first"),
+        impl.symbol("ta_review::asks_for_a_reason_before_rejecting"),
+        impl.symbol("admin_ta_revoke_command::revokes_the_given_record_and_answers_only_staff"),
+        impl.symbol("admin_ta_revoke_command::explains_why_a_record_cannot_be_revoked"),
+        impl.symbol("panel_rendering::renders_the_ta_ranking_panel_for_current_courses_and_without_rotation"),
+        impl.symbol("panel_rendering::splits_a_ranking_that_exceeds_the_field_length_of_discord"),
+    ]
+}
+
 impl.Bind(ref.invariant("inv_ta_01")) {
-    unverified = [impl.Gap { reason = "Pending TA submission validation implementation and Vitest verifier" }]
+    verified_by = [
+        impl.symbol("time_attack_eligibility::requires_a_time_strictly_faster_than_the_approved_best"),
+        impl.symbol("time_attack::rejects_a_second_pending_submission_only_for_the_same_player_and_course"),
+        impl.symbol("time_attack::rejects_a_time_that_does_not_beat_the_approved_personal_best"),
+    ]
 }
 
 impl.Bind(ref.invariant("inv_ta_02")) {
-    unverified = [impl.Gap { reason = "Pending TA BAN eligibility implementation and Vitest verifier" }]
+    verified_by = [
+        impl.symbol("time_attack_eligibility::blocks_a_second_pending_submission_and_only_penalty_level_5"),
+        impl.symbol("time_attack::blocks_banned_players_but_keeps_their_approved_records"),
+    ]
 }

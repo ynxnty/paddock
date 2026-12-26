@@ -31,12 +31,15 @@ export function syncCourses(db: PaddockDatabase, configured: readonly CourseConf
     .run();
 }
 
-export function listActiveCourseIds(db: PaddockDatabase): string[] {
+export function listActiveCourses(db: PaddockDatabase): { id: string; name: string }[] {
   return db
-    .select({ id: courses.id })
+    .select({ id: courses.id, name: courses.name })
     .from(courses)
     .where(eq(courses.active, true))
     .orderBy(asc(courses.id))
-    .all()
-    .map((row) => row.id);
+    .all();
+}
+
+export function listActiveCourseIds(db: PaddockDatabase): string[] {
+  return listActiveCourses(db).map((course) => course.id);
 }

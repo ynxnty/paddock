@@ -7,13 +7,17 @@ import {
   GracefulShutdown,
   getPlayerStatus,
   initializeDatabase,
+  listCourseChoices,
   Outbox,
   PanelPublisher,
   PollingWorker,
   registerPlayer,
+  reviewTimeAttack,
+  revokeTimeAttack,
   runRotationAction,
   setPenaltyLevel,
   setupPanels,
+  submitTimeAttack,
   updatePlayerIgn,
 } from "./app/index.js";
 import { loadMapConfig, parseEnv } from "./config/index.js";
@@ -22,11 +26,17 @@ import {
   createAdminPenaltyHandler,
   createAdminRotationHandler,
   createAdminSetupHandler,
+  createAdminTaRevokeHandler,
+  createCourseAutocompleteHandler,
   createDiscordClient,
   createDiscordGateway,
   createProfileIgnHandler,
   createRegisterHandler,
   createStatusHandler,
+  createTaApproveHandler,
+  createTaRejectHandler,
+  createTaRejectModalHandler,
+  createTaSubmitHandler,
   InteractionRouter,
   registerCommands,
 } from "./discord/index.js";
@@ -60,6 +70,7 @@ export async function bootstrap(): Promise<void> {
       ta_ranking: env.TA_RANKING_CHANNEL_ID,
     },
     sessionPlayerCount: env.SESSION_PLAYER_COUNT,
+    taRankingLimit: env.TA_RANKING_LIMIT,
   });
   const outbox = new Outbox({
     dbHandle,
@@ -95,6 +106,14 @@ export async function bootstrap(): Promise<void> {
     onTaskError: (name, error) => void errors.report(`Polling worker: ${name}`, error),
   });
 
+  /**
+   * Starts a tick now, so side effects follow without delaying the reply. Going through the worker
+   * lets the shutdown wait for them. If a tick is already running, the next one picks them up.
+   */
+  const withEffects = <T>(result: T): T => {
+    void worker.runOnce();
+    return result;
+  };
   const router = new InteractionRouter({
     staffRoleId: env.STAFF_ROLE_ID,
     onError: (context, error) => errors.report(`Interaction ${context}`, error),
@@ -122,6 +141,31 @@ export async function bootstrap(): Promise<void> {
     .command(
       "status",
       createStatusHandler((userId) => getPlayerStatus(dbHandle, userId)),
+    )
+    .command(
+      "ta submit",
+      createTaSubmitHandler((entry) => withEffects(submitTimeAttack(dbHandle, entry))),
+    )
+    .autocomplete(
+      "ta submit",
+      createCourseAutocompleteHandler((text) => listCourseChoices(dbHandle, text)),
+    )
+    .button(
+      "ta:approve",
+      "staff",
+      createTaApproveHandler((review) => withEffects(reviewTimeAttack(dbHandle, review))),
+    )
+    .button("ta:reject", "staff", createTaRejectHandler())
+    .modal(
+      "ta:reject_modal",
+      "staff",
+      createTaRejectModalHandler((review) => withEffects(reviewTimeAttack(dbHandle, review))),
+    )
+    .command(
+      "admin ta-revoke",
+      createAdminTaRevokeHandler((revocation) =>
+        withEffects(revokeTimeAttack(dbHandle, revocation)),
+      ),
     );
   client.on("interactionCreate", (interaction) => void router.handle(interaction));
 

@@ -17,3 +17,12 @@ export {
   renderPlayerStatus,
 } from "./players.js";
 export { InteractionRouter, type InteractionRouterOptions } from "./router.js";
+export {
+  createAdminTaRevokeHandler,
+  createCourseAutocompleteHandler,
+  createTaApproveHandler,
+  createTaRejectHandler,
+  createTaRejectModalHandler,
+  createTaSubmitHandler,
+  renderTaReview,
+} from "./timeAttack.js";
