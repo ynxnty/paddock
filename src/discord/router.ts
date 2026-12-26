@@ -33,6 +33,9 @@ export class InteractionRouter {
   private readonly selectMenus = new Map<string, ComponentRoute<AnySelectMenuInteraction>>();
   private readonly modals = new Map<string, ComponentRoute<ModalSubmitInteraction>>();
 
+  private readonly inFlight = new Set<Promise<void>>();
+  private stopped = false;
+
   constructor(private readonly options: InteractionRouterOptions) {}
 
   command(path: CommandPath, handler: CommandHandler): this {
@@ -65,6 +68,25 @@ export class InteractionRouter {
 
   /** Never rejects: failures go to `onError` and to the user as an ephemeral message. */
   async handle(interaction: Interaction): Promise<void> {
+    if (this.stopped) {
+      return;
+    }
+    const running = this.route(interaction);
+    this.inFlight.add(running);
+    try {
+      await running;
+    } finally {
+      this.inFlight.delete(running);
+    }
+  }
+
+  /** Ignores new interactions from now on. Resolves once the running ones have finished. */
+  async stop(): Promise<void> {
+    this.stopped = true;
+    await Promise.allSettled(this.inFlight);
+  }
+
+  private async route(interaction: Interaction): Promise<void> {
     if (interaction.isChatInputCommand()) {
       const subcommand = interaction.options.getSubcommand(false);
       const path = [interaction.commandName, subcommand].filter(Boolean).join(" ");

@@ -1,0 +1,32 @@
+# Replaces the outside world for verify.sh: a local S3 server for R2, and no Discord connection.
+x-replica: &replica
+  R2_ENDPOINT: http://s3:7070
+  R2_BUCKET: paddock-backup
+  R2_PATH: test
+  LITESTREAM_ACCESS_KEY_ID: test-access-key
+  LITESTREAM_SECRET_ACCESS_KEY: test-secret-key
+
+services:
+  s3:
+    image: versity/versitygw:v1.12.0
+    entrypoint: ["/bin/sh", "-c"]
+    command: ["mkdir -p /s3/paddock-backup && exec versitygw --region auto --port :7070 posix /s3"]
+    environment:
+      ROOT_ACCESS_KEY: test-access-key
+      ROOT_SECRET_KEY: test-secret-key
+    volumes:
+      - s3:/s3
+
+  restore:
+    environment: *replica
+
+  litestream:
+    environment: *replica
+
+  bot:
+    command: ["node", "--import", "./offline-login.mjs", "dist/index.js"]
+    volumes:
+      - ./tests/docker/offline-login.mjs:/app/offline-login.mjs:ro
+
+volumes:
+  s3:

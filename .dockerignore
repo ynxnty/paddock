@@ -1,0 +1,10 @@
+# Allowlist: secrets and databases in the working directory must never reach an image.
+*
+!drizzle
+!src
+!litestream.yml
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!tsconfig.json
+!tsconfig.build.json

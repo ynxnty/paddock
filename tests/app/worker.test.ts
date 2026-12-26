@@ -59,4 +59,37 @@ describe("polling_worker", () => {
     await worker.runOnce();
     expect(started).toBe(2);
   });
+
+  it("stops_after_the_running_task_and_never_starts_another", async () => {
+    const ran: string[] = [];
+    let release = () => {};
+    const blocked = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const worker = new PollingWorker({
+      intervalMs: 1,
+      tasks: [
+        {
+          name: "slow",
+          run: async () => {
+            await blocked;
+            ran.push("slow");
+          },
+        },
+        { name: "next", run: () => void ran.push("next") },
+      ],
+      onTaskError: () => {},
+    });
+
+    void worker.runOnce();
+    const stopped = worker.stop().then(() => ran.push("stopped"));
+    release();
+    await stopped;
+    // Startup may still be about to start the worker when a signal arrives.
+    worker.start();
+    await worker.runOnce();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    expect(ran).toEqual(["slow", "stopped"]);
+  });
 });

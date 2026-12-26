@@ -13,39 +13,50 @@ export interface PollingWorkerOptions {
 
 export class PollingWorker {
   private timer: NodeJS.Timeout | null = null;
-  private running = false;
+  private currentTick: Promise<void> | null = null;
+  private stopped = false;
 
   constructor(private readonly options: PollingWorkerOptions) {}
 
   async runOnce(): Promise<void> {
-    if (this.running) {
+    if (this.stopped || this.currentTick !== null) {
       return;
     }
-    this.running = true;
+    this.currentTick = this.runTasks();
     try {
-      for (const task of this.options.tasks) {
-        try {
-          await task.run();
-        } catch (error) {
-          this.options.onTaskError(task.name, error);
-        }
-      }
+      await this.currentTick;
     } finally {
-      this.running = false;
+      this.currentTick = null;
     }
   }
 
   start(): void {
-    if (this.timer !== null) {
+    if (this.stopped || this.timer !== null) {
       return;
     }
     this.timer = setInterval(() => void this.runOnce(), this.options.intervalMs);
   }
 
-  stop(): void {
+  /** Permanent. Resolves once the running task has finished; the tick's remaining tasks are skipped. */
+  async stop(): Promise<void> {
+    this.stopped = true;
     if (this.timer !== null) {
       clearInterval(this.timer);
       this.timer = null;
+    }
+    await this.currentTick;
+  }
+
+  private async runTasks(): Promise<void> {
+    for (const task of this.options.tasks) {
+      if (this.stopped) {
+        return;
+      }
+      try {
+        await task.run();
+      } catch (error) {
+        this.options.onTaskError(task.name, error);
+      }
     }
   }
 }
