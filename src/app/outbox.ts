@@ -46,8 +46,12 @@ export class Outbox {
     makeIncompleteEffectsDue(this.options.dbHandle.db, this.clock());
   }
 
-  async processDue(): Promise<void> {
+  /** Effects not yet started when `stopSignal` is aborted stay recorded for the next start. */
+  async processDue(stopSignal?: AbortSignal): Promise<void> {
     for (const id of listDueEffectIds(this.options.dbHandle.db, this.clock())) {
+      if (stopSignal?.aborted) {
+        return;
+      }
       await this.run(id);
     }
   }

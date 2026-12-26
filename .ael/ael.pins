@@ -210,6 +210,10 @@
           "file": "tests/app/outbox.test.ts",
           "body_hash": "ee0f7765b1874111830468e6af6a4b3fa3314c7c6cb37d201915243f7c1380be"
         },
+        "tests::app::outbox.test::discord_outbox::leaves_the_remaining_effects_for_the_next_start_when_stopped": {
+          "file": "tests/app/outbox.test.ts",
+          "body_hash": "4fa236a170e29f07f9fdd00e557aef066beef2a0d208e9e61357dd6c10a73d91"
+        },
         "tests::app::outbox.test::discord_outbox::reports_every_failure_and_flags_every_fifth_for_staff": {
           "file": "tests/app/outbox.test.ts",
           "body_hash": "2327b49448197d60439f209ed92a3f6bc55cacf75cd46ccbfeeceb78f8ef6279"
@@ -313,6 +317,10 @@
         "tests::app::worker.test::polling_worker::skips_a_tick_while_the_previous_one_is_still_running": {
           "file": "tests/app/worker.test.ts",
           "body_hash": "567160a3975923ffe31709b8a1756435fb8201dc892415768759526693cc6a36"
+        },
+        "tests::app::worker.test::polling_worker::stops_after_the_running_task_and_never_starts_another": {
+          "file": "tests/app/worker.test.ts",
+          "body_hash": "6b4472057990258368272a1c30f0d6d9f9385cd72534617141a82265ec4bc667"
         }
       }
     },
@@ -373,6 +381,28 @@
         "tests::app::panels.test::persistent_panels::reports_a_failed_panel_and_recovers_it_from_the_outbox": {
           "file": "tests/app/panels.test.ts",
           "body_hash": "fd264a218bfa654e7d7d9874f9bfa0cb793a600f51e7de08fe40820225d128eb"
+        }
+      }
+    },
+    "operation.app::shut_down": {
+      "signatures": {
+        "src::app::shutdown::GracefulShutdown": {
+          "file": "src/app/shutdown.ts",
+          "signature_hash": "53025ee3aa0693028c18800f287d23500feda1ec5ec273fd255000bcea87df3d"
+        }
+      },
+      "verifier_symbols": {
+        "tests::app::shutdown.test::graceful_shutdown::finishes_running_work_then_disconnects_discord_then_closes_sqlite": {
+          "file": "tests/app/shutdown.test.ts",
+          "body_hash": "a5081698a1066f31410d055825b5a52d411183b526ec8c51848e51ffc2c1eb42"
+        },
+        "tests::app::shutdown.test::graceful_shutdown::runs_once_when_signalled_repeatedly": {
+          "file": "tests/app/shutdown.test.ts",
+          "body_hash": "f6f5a8b435317f9057cf3b327826e5e709fa457e47606c06c6c4abb37ebcc5c5"
+        },
+        "tests::app::shutdown.test::graceful_shutdown::still_closes_sqlite_when_a_step_hangs_or_fails": {
+          "file": "tests/app/shutdown.test.ts",
+          "body_hash": "a641d054e64da9036f75f04af58d86a821d052819dcc7ba6bc79c86b15389e0c"
         }
       }
     },
@@ -549,6 +579,10 @@
         "tests::discord::router.test::interaction_router::dispatches_each_interaction_kind_by_command_or_custom_id": {
           "file": "tests/discord/router.test.ts",
           "body_hash": "14e89d480dcf98f29347d136b1e9ce01a406949b1a93aecf1dcca6ed4a076897"
+        },
+        "tests::discord::router.test::interaction_router::finishes_running_interactions_and_ignores_new_ones_when_stopped": {
+          "file": "tests/discord/router.test.ts",
+          "body_hash": "f4bf6270cac18c0e11a6b1e074dde7da966d4f14a6078e079f53f0ab388583d4"
         },
         "tests::discord::router.test::interaction_router::rejects_non_staff_from_admin_commands_and_staff_components": {
           "file": "tests/discord/router.test.ts",

@@ -1,7 +1,10 @@
 export interface PollingTask {
   name: string;
-  /** Must be idempotent: it runs on every tick and once more as recovery at startup. */
-  run: () => Promise<void> | void;
+  /**
+   * Must be idempotent: it runs on every tick and once more as recovery at startup.
+   * A long task should end early once `stopSignal` is aborted.
+   */
+  run: (stopSignal: AbortSignal) => Promise<void> | void;
 }
 
 export interface PollingWorkerOptions {
@@ -13,39 +16,51 @@ export interface PollingWorkerOptions {
 
 export class PollingWorker {
   private timer: NodeJS.Timeout | null = null;
-  private running = false;
+  private currentTick: Promise<void> | null = null;
+  private readonly stopping = new AbortController();
 
   constructor(private readonly options: PollingWorkerOptions) {}
 
   async runOnce(): Promise<void> {
-    if (this.running) {
+    if (this.stopping.signal.aborted || this.currentTick !== null) {
       return;
     }
-    this.running = true;
+    this.currentTick = this.runTasks();
     try {
-      for (const task of this.options.tasks) {
-        try {
-          await task.run();
-        } catch (error) {
-          this.options.onTaskError(task.name, error);
-        }
-      }
+      await this.currentTick;
     } finally {
-      this.running = false;
+      this.currentTick = null;
     }
   }
 
   start(): void {
-    if (this.timer !== null) {
+    if (this.stopping.signal.aborted || this.timer !== null) {
       return;
     }
     this.timer = setInterval(() => void this.runOnce(), this.options.intervalMs);
   }
 
-  stop(): void {
+  /** Permanent. Resolves once the running task has finished; the tick's remaining tasks are skipped. */
+  async stop(): Promise<void> {
+    this.stopping.abort();
     if (this.timer !== null) {
       clearInterval(this.timer);
       this.timer = null;
+    }
+    await this.currentTick;
+  }
+
+  private async runTasks(): Promise<void> {
+    const { signal } = this.stopping;
+    for (const task of this.options.tasks) {
+      if (signal.aborted) {
+        return;
+      }
+      try {
+        await task.run(signal);
+      } catch (error) {
+        this.options.onTaskError(task.name, error);
+      }
     }
   }
 }
