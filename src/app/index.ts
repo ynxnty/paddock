@@ -1,3 +1,12 @@
+export {
+  checkDispute,
+  type DisputeCheck,
+  type FileDisputeResult,
+  fileDispute,
+  type ResolveDisputeResult,
+  resolveDispute,
+  type StaffResolution,
+} from "./dispute.js";
 export { ErrorReporter, type ErrorReporterOptions } from "./errorReporter.js";
 export {
   advanceMatchmaking,

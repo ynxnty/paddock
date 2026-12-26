@@ -60,7 +60,7 @@
         },
         "tests::app::submission.test::submission::goes_to_staff_as_soon_as_half_of_the_players_are_dnf": {
           "file": "tests/app/submission.test.ts",
-          "body_hash": "65b471b8e47a71e2b9a97dc2886e22bc83b7dc328e03ac35ea2ca318e727f574"
+          "body_hash": "8064a48d6dc50200e95540ae928822e249f863013088296ae77269bc7468a2f1"
         },
         "tests::app::submission.test::submission::rates_everyone_once_when_the_quorum_approves": {
           "file": "tests/app/submission.test.ts",
@@ -126,6 +126,10 @@
     },
     "invariant.inv_session_02": {
       "verifier_symbols": {
+        "tests::app::dispute.test::dispute::settles_nothing_without_a_valid_table_and_a_proof": {
+          "file": "tests/app/dispute.test.ts",
+          "body_hash": "c989f6249711fd7f51996491d1238e5a2bbfb90d1209f5e05a16bf96d42b70c9"
+        },
         "tests::app::submission.test::submission::refuses_approval_until_the_table_is_valid_and_has_a_proof": {
           "file": "tests/app/submission.test.ts",
           "body_hash": "0994e285dc9b3c208618158b68f608d30c3521fed331740bb69c7e369191f8c4"
@@ -146,6 +150,10 @@
     },
     "invariant.inv_session_03": {
       "verifier_symbols": {
+        "tests::app::dispute.test::dispute::reopens_the_submission_without_approvals_and_with_a_new_deadline": {
+          "file": "tests/app/dispute.test.ts",
+          "body_hash": "a50c0e4b2327e6e9f96c2d53ce2127012b9ebe15b8d379ca9ba79a7277bf13a2"
+        },
         "tests::app::submission.test::submission::clears_every_approval_when_a_rank_or_a_dnf_changes": {
           "file": "tests/app/submission.test.ts",
           "body_hash": "9b77f1306001b11128c2570cf2c1ba50396840c1c2bd97061adbd16bf528b276"
@@ -164,7 +172,7 @@
         },
         "tests::app::submission.test::submission::goes_to_staff_as_soon_as_half_of_the_players_are_dnf": {
           "file": "tests/app/submission.test.ts",
-          "body_hash": "65b471b8e47a71e2b9a97dc2886e22bc83b7dc328e03ac35ea2ca318e727f574"
+          "body_hash": "8064a48d6dc50200e95540ae928822e249f863013088296ae77269bc7468a2f1"
         },
         "tests::domain::submission.test::submission_rules::leaves_a_session_to_staff_once_half_of_the_players_are_dnf": {
           "file": "tests/domain/submission.test.ts",
@@ -474,7 +482,7 @@
         },
         "tests::app::submission.test::submission::goes_to_staff_as_soon_as_half_of_the_players_are_dnf": {
           "file": "tests/app/submission.test.ts",
-          "body_hash": "65b471b8e47a71e2b9a97dc2886e22bc83b7dc328e03ac35ea2ca318e727f574"
+          "body_hash": "8064a48d6dc50200e95540ae928822e249f863013088296ae77269bc7468a2f1"
         },
         "tests::app::submission.test::submission::lets_a_player_admit_their_own_dnf": {
           "file": "tests/app/submission.test.ts",
@@ -575,6 +583,36 @@
         "tests::discord::sessionProgress.test::session_controls::submits_the_room_id_as_typed": {
           "file": "tests/discord/sessionProgress.test.ts",
           "body_hash": "9ff6b4e6810e7e5dc428765b85d13a754eb237bc7a9a96fe2ac851bf203f263a"
+        }
+      }
+    },
+    "operation.app::file_dispute": {
+      "signatures": {
+        "src::app::dispute::checkDispute": {
+          "file": "src/app/dispute.ts",
+          "signature_hash": "db728549747189f0b7fa2254e52b5acecfa1063735328bd8feb88e34b1bf51bf"
+        },
+        "src::app::dispute::fileDispute": {
+          "file": "src/app/dispute.ts",
+          "signature_hash": "90436bc1f76d81e0903b09da0321dd06ffcafb1b3dbae75241a8ef3589541708"
+        }
+      },
+      "verifier_symbols": {
+        "tests::app::dispute.test::dispute::lets_one_participant_hand_the_race_over_to_staff_with_a_reason": {
+          "file": "tests/app/dispute.test.ts",
+          "body_hash": "02457558ad577253f26c6c64fd912f54db25b7d96dfa3fc26e0afd94d4514cca"
+        },
+        "tests::app::dispute.test::dispute::locks_the_results_and_keeps_the_thread_until_staff_decide": {
+          "file": "tests/app/dispute.test.ts",
+          "body_hash": "174db44261df861d81f4b5f1e250f808a4165b53984cf1ed9eb4bd1bf2567672"
+        },
+        "tests::discord::dispute.test::dispute_controls::asks_a_participant_for_a_reason": {
+          "file": "tests/discord/dispute.test.ts",
+          "body_hash": "0e0630fefdd5dac4731fe253a38adb393fadbe6457b7c32521c61b5f75457a12"
+        },
+        "tests::discord::dispute.test::dispute_controls::files_a_dispute_only_with_a_reason": {
+          "file": "tests/discord/dispute.test.ts",
+          "body_hash": "9fb092731671107bb4355c7f8966d6372a1ce9556feaa2590bb892793018ca5d"
         }
       }
     },
@@ -719,6 +757,56 @@
         "tests::app::errorReporter.test::error_reporter::sends_context_and_message_to_the_admin_log_within_discord_length_limit": {
           "file": "tests/app/errorReporter.test.ts",
           "body_hash": "d7e1f32dc4ff3c3fd689f6aadf8be93c3f4a3928d8a3b7feb35e4d1777928ccd"
+        }
+      }
+    },
+    "operation.app::resolve_disputed_session": {
+      "signatures": {
+        "src::app::dispute::resolveDispute": {
+          "file": "src/app/dispute.ts",
+          "signature_hash": "da55360736797649d4056160a50e52691005d2002da1362950c3b63d5dcdf9a0"
+        },
+        "src::domain::submission::parseStandings": {
+          "file": "src/domain/submission.ts",
+          "signature_hash": "ccf26074a56fe2976cd764899d714df6a2139c4a1af480912b79ad695776a754"
+        }
+      },
+      "verifier_symbols": {
+        "tests::app::dispute.test::dispute::finalizes_with_the_table_given_by_staff": {
+          "file": "tests/app/dispute.test.ts",
+          "body_hash": "31257b79635f411f943a86988b88d2cee67345d6827316da6ca5a44fb3fcfa86"
+        },
+        "tests::app::dispute.test::dispute::lets_the_players_correct_a_reopened_table_that_has_too_many_dnfs": {
+          "file": "tests/app/dispute.test.ts",
+          "body_hash": "7c3bd5db0fd419f4b20e06926b5c799257020757ab804b0bf9f64f1c42be308d"
+        },
+        "tests::app::dispute.test::dispute::reopens_the_submission_without_approvals_and_with_a_new_deadline": {
+          "file": "tests/app/dispute.test.ts",
+          "body_hash": "a50c0e4b2327e6e9f96c2d53ce2127012b9ebe15b8d379ca9ba79a7277bf13a2"
+        },
+        "tests::app::dispute.test::dispute::resolves_only_disputed_sessions": {
+          "file": "tests/app/dispute.test.ts",
+          "body_hash": "36e8aa12cba1af3c009f0270b6c40766c001fa58b43f00e3d988581a83ec29f3"
+        },
+        "tests::app::dispute.test::dispute::settles_nothing_without_a_valid_table_and_a_proof": {
+          "file": "tests/app/dispute.test.ts",
+          "body_hash": "c989f6249711fd7f51996491d1238e5a2bbfb90d1209f5e05a16bf96d42b70c9"
+        },
+        "tests::app::dispute.test::dispute::voids_the_session_without_rating_or_penalty_changes": {
+          "file": "tests/app/dispute.test.ts",
+          "body_hash": "629b6ea06a724b9a5c6b370cc862be69e4ae20a204491ada32c86a3b4ea73a70"
+        },
+        "tests::discord::dispute.test::dispute_controls::passes_on_the_resolution_and_explains_the_result_only_to_staff": {
+          "file": "tests/discord/dispute.test.ts",
+          "body_hash": "78cdda02c71cf8c18a3beeace3ed665f091ee62553e5caf3db67b251f97d446a"
+        },
+        "tests::domain::submission.test::submission_rules::lists_everything_that_is_wrong_with_a_typed_table": {
+          "file": "tests/domain/submission.test.ts",
+          "body_hash": "6dfa80cd5034dde9db7ad9ea6f2d0f93fd90d2b826de3a339badc840e9aad761"
+        },
+        "tests::domain::submission.test::submission_rules::reads_a_final_table_typed_as_player_ids_in_finishing_order": {
+          "file": "tests/domain/submission.test.ts",
+          "body_hash": "b7915dbdd7c16e455c52391da16f36179373abd33be3e1c44d0ee32de644a515"
         }
       }
     },
@@ -1070,11 +1158,19 @@
         },
         "tests::discord::sessionThread.test::session_thread::offers_only_the_controls_that_the_current_state_accepts": {
           "file": "tests/discord/sessionThread.test.ts",
-          "body_hash": "14315cc7d696e6bc652a725eef1715dc077d8eb12ab6237015c3c56164e6e964"
+          "body_hash": "ae5a5476ca71f4dc4061aab7faa1b59679a1c6b44628acc368f73cb19b87147f"
         },
         "tests::discord::sessionThread.test::session_thread::reuses_the_thread_that_an_earlier_attempt_created": {
           "file": "tests/discord/sessionThread.test.ts",
           "body_hash": "2e5ea1ed1adeb6db98b94e5d2915e6ccc233d16b7cfe73aab6310839afad0ee8"
+        },
+        "tests::discord::sessionThread.test::session_thread::shows_a_reopened_table_that_still_has_too_few_finishers": {
+          "file": "tests/discord/sessionThread.test.ts",
+          "body_hash": "d132367bf7d4e4ee97a63a9e0207b60f100aaf7230923821d8a675e61d2dced4"
+        },
+        "tests::discord::sessionThread.test::session_thread::shows_staff_the_player_ids_and_the_proof_of_a_disputed_session": {
+          "file": "tests/discord/sessionThread.test.ts",
+          "body_hash": "66e27e17203093b3528a4f6e50081794b4605dd559e25315be3f2fd23b054e44"
         },
         "tests::discord::sessionThread.test::session_thread::shows_the_gap_that_is_left_once_everyone_has_declared": {
           "file": "tests/discord/sessionThread.test.ts",
@@ -1094,7 +1190,7 @@
         },
         "tests::discord::sessionThread.test::session_thread::stays_within_the_field_limit_of_discord_with_sixteen_players": {
           "file": "tests/discord/sessionThread.test.ts",
-          "body_hash": "557423fb687f1a36fc482b6329c954afe6e8db4063aa0180c69339f6014a21c1"
+          "body_hash": "f6f659f6f534ab60b7f73c5f1ea0ecba8204f6dad02cbbcd12ddfd7a90dc6ef6"
         }
       }
     },

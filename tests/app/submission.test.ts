@@ -275,7 +275,6 @@ describe("submission", () => {
     expect(await shown()).toMatchObject({ state: "DISPUTED", expiresAt: null });
     expect(discord.staffNotices).toEqual([expect.stringMatching(/#1.*完走者.*<#thread-1>/s)]);
     expect(declare(first, 1)).toBe("closed");
-    expect(prove()).toEqual({ outcome: "closed" });
     expect(penaltyLevels()).toEqual(PLAYERS.map(() => 0));
     expect(PLAYERS.map((id) => status(id).mmr)).toEqual(PLAYERS.map(() => 1500));
   });

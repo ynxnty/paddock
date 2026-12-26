@@ -11,6 +11,9 @@ import { IGN_MAX_LENGTH, REPORT_CATEGORIES } from "../domain/index.js";
 /** Keeps notices that quote the reason below the 2000-character limit of a message. */
 export const REASON_MAX_LENGTH = 1000;
 
+/** Fits the Player IDs of a full Session, and keeps replies that quote them within the limit. */
+const RANKS_MAX_LENGTH = 500;
+
 export type AccessLevel = "everyone" | "staff";
 
 /** Every slash command, as `<command>` or `<command> <subcommand>`, with who may run it. */
@@ -188,7 +191,12 @@ export function buildCommandPayloads(): RESTPostAPIChatInputApplicationCommandsJ
               ),
           )
           .addStringOption((option) =>
-            option.setName("ranks").setDescription("確定順位（finalize時）"),
+            option
+              .setName("ranks")
+              .setDescription(
+                "finalizeの確定順位。1位からPlayer IDを並べる（例: P0003 P0001 DNF P0002）",
+              )
+              .setMaxLength(RANKS_MAX_LENGTH),
           ),
       )
       .addSubcommand((sub) =>

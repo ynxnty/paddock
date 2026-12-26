@@ -152,8 +152,8 @@ describe("session_thread", () => {
     const expected: [SessionView["state"], string[]][] = [
       ["HOST_VOTE", ["vote", ...beforeRace]],
       ["ROOM_SETUP", ["room_modal", ...beforeRace]],
-      ["RACING", ["finish_race", "room_modal"]],
-      ["SUBMITTING", ["rank", "dnf_proxy", "approve"]],
+      ["RACING", ["finish_race", "room_modal", "dispute"]],
+      ["SUBMITTING", ["rank", "dnf_proxy", "approve", "dispute"]],
       ["DISPUTED", []],
       ["COMPLETED", []],
       ["CANCELLED", []],
@@ -260,6 +260,23 @@ describe("session_thread", () => {
     expect(embed).toContain("該当者がいない順位: 2位");
   });
 
+  it("shows_staff_the_player_ids_and_the_proof_of_a_disputed_session", () => {
+    const { embed, menus } = submitting(
+      [{ declaredRank: 1 }, { isDnf: true }],
+      { proofCount: 1, latestProofUrl: "https://cdn.discordapp.com/result.png" },
+      "DISPUTED",
+    );
+    expect(embed).toMatch(/1位\*\* P0001 <@1>.*DNF\*\* P0002 <@2>/);
+    expect(embed).toContain("https://cdn.discordapp.com/result.png");
+    expect(menus).toEqual([]);
+  });
+
+  it("shows_a_reopened_table_that_still_has_too_few_finishers", () => {
+    const { embed, menus } = submitting([{ isDnf: true }, { isDnf: true }], { proofCount: 1 });
+    expect(embed).toContain("完走者が2人未満");
+    expect(menus.map((menu) => menu.custom_id)).toEqual(["session:rank:7", "session:approve:7"]);
+  });
+
   it("shows_the_mmr_changes_of_a_completed_session", () => {
     const { embed } = submitting(
       [
@@ -282,7 +299,9 @@ describe("session_thread", () => {
       approved: true,
       dnfVotes: { count: 8, needed: 9 },
     });
-    expect(() => submitting(Array.from({ length: 16 }, (_, index) => busy(index)))).not.toThrow();
+    const table = Array.from({ length: 16 }, (_, index) => busy(index));
+    expect(() => submitting(table)).not.toThrow();
+    expect(() => submitting(table, {}, "DISPUTED")).not.toThrow();
   });
 
   it("deletes_the_old_message_before_a_repost_even_if_it_is_already_gone", async () => {

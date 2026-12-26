@@ -1,5 +1,5 @@
 import { hasMajority, tallyVotes, type VoteTally } from "./sessionProgress.js";
-import { approvalQuorum } from "./types.js";
+import { approvalQuorum, parsePlayerId } from "./types.js";
 
 /** What one Player has as their result during SUBMITTING. A DNF never has a rank. */
 export interface SubmissionEntry {
@@ -97,6 +97,55 @@ export function rankFinalStandings(
     rank: declaredRank ?? lastPlace,
     isDnf,
   }));
+}
+
+/** Why a typed table cannot be final. Each list is empty unless it has something to correct. */
+export interface StandingsProblems {
+  unreadable: string[];
+  strangerPlayerIds: number[];
+  repeatedPlayerIds: number[];
+  missingPlayerIds: number[];
+  hasFinishers: boolean;
+}
+
+/**
+ * Reads a final table as Staff type it: Player IDs in finishing order, then `DNF` and the Player
+ * IDs of those who did not finish, such as `P0003 P0001 DNF P0002`.
+ */
+export function parseStandings(
+  input: string,
+  participantIds: readonly number[],
+): { table: SubmissionEntry[] } | { problems: StandingsProblems } {
+  const words = input
+    .normalize("NFKC")
+    .split(/[\s,、:]+/)
+    .filter((word) => word !== "");
+  const table: SubmissionEntry[] = [];
+  const unreadable: string[] = [];
+  let isDnf = false;
+  for (const word of words) {
+    const playerId = parsePlayerId(word);
+    if (playerId !== null) {
+      const declaredRank = isDnf ? null : table.length + 1;
+      table.push({ playerId, declaredRank, isDnf, approvedAt: null });
+    } else if (word.toUpperCase() === "DNF" && !isDnf) {
+      isDnf = true;
+    } else {
+      unreadable.push(word);
+    }
+  }
+  const ids = table.map((entry) => entry.playerId);
+  const problems = {
+    unreadable,
+    strangerPlayerIds: ids.filter((id) => !participantIds.includes(id)),
+    repeatedPlayerIds: [...new Set(ids.filter((id, index) => ids.indexOf(id) !== index))],
+    missingPlayerIds: participantIds.filter((id) => !ids.includes(id)),
+    // Without any, everyone would share first place.
+    hasFinishers: table.some((entry) => !entry.isDnf),
+  };
+  const { hasFinishers, ...lists } = problems;
+  const isFinal = hasFinishers && Object.values(lists).every((list) => list.length === 0);
+  return isFinal ? { table } : { problems };
 }
 
 export interface ResultProof {

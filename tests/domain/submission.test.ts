@@ -3,6 +3,7 @@ import {
   assessSubmission,
   findImageProblem,
   findTableIssues,
+  parseStandings,
   rankFinalStandings,
   reviseResult,
   type SubmissionEntry,
@@ -90,6 +91,41 @@ describe("submission_rules", () => {
       2, 3, 1, 3,
     ]);
     expect(() => rankFinalStandings(tableOf([1, 1]))).toThrow();
+  });
+
+  it("reads_a_final_table_typed_as_player_ids_in_finishing_order", () => {
+    const table = [
+      { playerId: 3, declaredRank: 1, isDnf: false, approvedAt: null },
+      { playerId: 1, declaredRank: 2, isDnf: false, approvedAt: null },
+      { playerId: 2, declaredRank: null, isDnf: true, approvedAt: null },
+      { playerId: 4, declaredRank: null, isDnf: true, approvedAt: null },
+    ];
+    for (const input of [
+      "P0003 P0001 DNF P0002 P0004",
+      " p0003, p0001\ndnf: p0002、p0004 ",
+      "Ｐ０００３　Ｐ０００１　ＤＮＦ　Ｐ０００２　Ｐ０００４",
+    ]) {
+      expect(parseStandings(input, [1, 2, 3, 4])).toEqual({ table });
+    }
+    expect(parseStandings("P0002 P0001", [1, 2])).toMatchObject({
+      table: [{ playerId: 2 }, { playerId: 1 }],
+    });
+  });
+
+  it("lists_everything_that_is_wrong_with_a_typed_table", () => {
+    expect(parseStandings("P0001 bob P0001 P0009 DNF P0002 DNF", [1, 2, 3])).toEqual({
+      problems: {
+        unreadable: ["bob", "DNF"],
+        strangerPlayerIds: [9],
+        repeatedPlayerIds: [1],
+        missingPlayerIds: [3],
+        hasFinishers: true,
+      },
+    });
+    expect(parseStandings("DNF P0001 P0002", [1, 2])).toMatchObject({
+      problems: { missingPlayerIds: [], hasFinishers: false },
+    });
+    expect(parseStandings("", [1])).toMatchObject({ problems: { missingPlayerIds: [1] } });
   });
 
   it("accepts_only_images_whose_type_and_extension_agree_and_that_the_bot_can_upload", () => {

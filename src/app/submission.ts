@@ -126,8 +126,9 @@ export function submitProof(
   if (sessionId === undefined) {
     return { outcome: "not_a_session_thread" };
   }
-  return act(handle, sessionId, discordUserId, ["SUBMITTING"], now, (action) => {
-    const { db, participants, actor } = action;
+  // Staff may still need the image to settle a dispute, which cannot be finalized without one.
+  return act(handle, sessionId, discordUserId, ["SUBMITTING", "DISPUTED"], now, (action) => {
+    const { db, session, participants, actor } = action;
     const problem = findImageProblem(image);
     if (problem !== null) {
       return { outcome: problem };
@@ -136,7 +137,9 @@ export function submitProof(
     const proofId = insertProof(db, proof, now);
     enqueueEffect(db, { type: "archive_proof", proofId }, now);
     const proofCount = countProofs(db, sessionId);
-    if (proofCount === 1 && assessSubmission(participants, proofCount) === "approvable") {
+    const completesTable =
+      proofCount === 1 && assessSubmission(participants, proofCount) === "approvable";
+    if (session.state === "SUBMITTING" && completesTable) {
       callForApproval(action);
     } else {
       refreshMessage(db, sessionId, now);
@@ -228,7 +231,12 @@ function saveResult(
   const status = assessSubmission(table, countProofs(db, session.id));
   switch (status) {
     case "too_many_dnfs":
-      disputeSession(db, session, "完走者が承認に必要な人数を下回った", now);
+      if (result.isDnf) {
+        disputeSession(db, session, "完走者が承認に必要な人数を下回った", now);
+      } else {
+        // Staff reopened the Session, and the Players are still lifting wrong DNFs.
+        refreshMessage(db, session.id, now);
+      }
       break;
     case "approvable":
       callForApproval(action);
