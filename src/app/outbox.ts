@@ -123,7 +123,7 @@ export class Outbox {
       case "delete_thread":
         return gateway.deleteThread(effect.threadId);
       case "sync_session_thread":
-        return syncSessionThread(this.options.dbHandle, gateway, effect.sessionId, this.clock());
+        return syncSessionThread(this.options.dbHandle, gateway, effect, this.clock());
       case "request_ta_review": {
         const submission = findTaSubmission(this.options.dbHandle.db, effect.submissionId);
         if (submission?.status === "PENDING") {
@@ -141,6 +141,8 @@ export class Outbox {
         return gateway.notifyUserOrFallback(effect.discordUserId, effect.content);
       case "notify_admin_log":
         return gateway.notifyAdminLog(effect.content);
+      case "notify_staff":
+        return gateway.notifyStaff(effect.content);
       default:
         // Written by another version of the bot: keep it pending instead of dropping it.
         throw new Error(`Unsupported effect type: ${(effect as { type: string }).type}`);

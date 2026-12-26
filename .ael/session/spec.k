@@ -76,6 +76,37 @@ ael.Operation(ref.component("app"), "sync_session_thread") {
     satisfies = [ref.requirement("req_session_01")]
 }
 
+ael.Operation(ref.component("app"), "vote_for_course") {
+    title = "Draw a Host and vote for a Course"
+    statement = "Draws the first Host, records one changeable Course vote per Player, and selects the Course after the last vote."
+}
+
+ael.Operation(ref.component("app"), "change_host") {
+    title = "Change the Host before the race"
+    statement = "Redraws the Host on a decline or majority request, volunteers first, and cancels when nobody is left."
+}
+
+ael.Operation(ref.component("app"), "cancel_before_race") {
+    title = "Cancel a Session before the race"
+    statement = "Cancels without penalties once a majority of the Players agrees before RACING."
+}
+
+ael.Operation(ref.component("app"), "enter_room_id") {
+    title = "Enter or correct the room ID"
+    statement = "Lets only the Host start RACING with a 16-digit room ID and correct it later without extending the race."
+}
+
+ael.Operation(ref.component("app"), "finish_race") {
+    title = "End the race"
+    statement = "Moves RACING to SUBMITTING for the Host at once, or for a majority ten minutes after the room ID."
+}
+
+ael.Operation(ref.component("app"), "time_out_session_phases") {
+    title = "Time out Session phases"
+    statement = "Selects the Course, cancels with a Host penalty, or escalates to DISPUTED with a Staff notice when a phase expires."
+    satisfies = [ref.requirement("req_mod_01")]
+}
+
 ael.Operation(ref.component("domain"), "transition_host_vote") {
     title = "Resolve HOST_VOTE and host handoff"
     statement = "Completes course voting into ROOM_SETUP or cancels when all decline hosting or a majority votes to cancel."
@@ -266,6 +297,114 @@ impl.Bind(ref.component("app").operation("advance_ready_check")) {
     ]
 }
 
+impl.Bind(ref.component("domain").operation("transition_host_vote")) {
+    code = [
+        impl.symbol("drawHost", "src/domain/sessionProgress.ts"),
+        impl.symbol("selectCourse", "src/domain/sessionProgress.ts"),
+    ]
+    verified_by = [
+        impl.symbol("session_progress_rules::draws_the_host_from_volunteers_first_and_never_from_those_who_declined"),
+        impl.symbol("session_progress_rules::selects_the_most_voted_course_and_draws_only_among_ties"),
+        impl.symbol("session_progress_rules::tells_why_a_session_was_cancelled"),
+    ]
+}
+
+impl.Bind(ref.component("domain").operation("transition_room_setup")) {
+    code = [
+        impl.symbol("normalizeRoomId", "src/domain/sessionProgress.ts"),
+        impl.symbol("explainCancellation", "src/domain/sessionProgress.ts"),
+    ]
+    verified_by = [
+        impl.symbol("session_progress_rules::accepts_exactly_sixteen_digits_however_they_are_typed"),
+        impl.symbol("session_progress_rules::tells_why_a_session_was_cancelled"),
+    ]
+}
+
+impl.Bind(ref.component("domain").operation("transition_racing")) {
+    code = [
+        impl.symbol("finishVoteOpensAt", "src/domain/sessionProgress.ts"),
+    ]
+    verified_by = [
+        impl.symbol("session_progress::lets_a_majority_of_the_others_end_the_race_from_ten_minutes_after_the_room_id"),
+    ]
+}
+
+impl.Bind(ref.component("app").operation("vote_for_course")) {
+    code = [
+        impl.symbol("startHostVote", "src/app/sessionProgress.ts"),
+        impl.symbol("voteForCourse", "src/app/sessionProgress.ts"),
+    ]
+    verified_by = [
+        impl.symbol("session_progress::draws_a_host_and_offers_the_three_courses_when_everyone_is_ready"),
+        impl.symbol("session_progress::selects_the_course_as_soon_as_everyone_has_voted_and_counts_only_the_last_vote"),
+        impl.symbol("session_progress::turns_away_votes_from_outsiders_and_for_other_courses"),
+        impl.symbol("session_progress::does_not_count_a_vote_that_arrives_after_the_deadline_but_before_the_polling_tick"),
+        impl.symbol("session_controls::passes_on_the_session_the_player_and_the_selected_course"),
+    ]
+}
+
+impl.Bind(ref.component("app").operation("change_host")) {
+    code = [
+        impl.symbol("declineHost", "src/app/sessionProgress.ts"),
+        impl.symbol("volunteerAsHost", "src/app/sessionProgress.ts"),
+        impl.symbol("requestHostChange", "src/app/sessionProgress.ts"),
+    ]
+    verified_by = [
+        impl.symbol("session_progress::replaces_a_host_who_declines_with_a_volunteer"),
+        impl.symbol("session_progress::cancels_without_penalties_once_everyone_has_declined_to_host"),
+        impl.symbol("session_progress::draws_someone_who_declined_again_only_after_they_volunteer"),
+        impl.symbol("session_progress::replaces_the_host_when_a_majority_requests_it_and_starts_the_count_over"),
+        impl.symbol("session_progress::gives_a_new_host_the_full_ten_minutes_to_set_up_the_room"),
+        impl.symbol("session_controls::explains_why_an_action_was_refused"),
+        impl.symbol("session_controls::tells_how_many_more_votes_a_majority_needs"),
+    ]
+}
+
+impl.Bind(ref.component("app").operation("cancel_before_race")) {
+    code = [
+        impl.symbol("voteForCancellation", "src/app/sessionProgress.ts"),
+    ]
+    verified_by = [
+        impl.symbol("session_progress::cancels_without_penalties_when_a_majority_agrees_and_deletes_the_thread"),
+    ]
+}
+
+impl.Bind(ref.component("app").operation("enter_room_id")) {
+    code = [
+        impl.symbol("checkRoomIdEntry", "src/app/sessionProgress.ts"),
+        impl.symbol("submitRoomId", "src/app/sessionProgress.ts"),
+    ]
+    verified_by = [
+        impl.symbol("session_progress::starts_the_race_when_the_host_enters_a_valid_room_id"),
+        impl.symbol("session_progress::lets_the_host_correct_the_room_id_without_extending_the_race"),
+        impl.symbol("session_controls::opens_the_room_id_modal_only_for_the_host"),
+        impl.symbol("session_controls::submits_the_room_id_as_typed"),
+    ]
+}
+
+impl.Bind(ref.component("app").operation("finish_race")) {
+    code = [
+        impl.symbol("finishRace", "src/app/sessionProgress.ts"),
+    ]
+    verified_by = [
+        impl.symbol("session_progress::lets_the_host_end_the_race_at_any_time"),
+        impl.symbol("session_progress::lets_a_majority_of_the_others_end_the_race_from_ten_minutes_after_the_room_id"),
+    ]
+}
+
+impl.Bind(ref.component("app").operation("time_out_session_phases")) {
+    code = [
+        impl.symbol("advanceSessions", "src/app/sessionProgress.ts"),
+    ]
+    verified_by = [
+        impl.symbol("session_progress::selects_a_course_after_two_minutes_even_without_votes"),
+        impl.symbol("session_progress::cancels_after_ten_minutes_without_a_room_and_penalizes_only_the_host"),
+        impl.symbol("session_progress::does_not_penalize_a_host_whom_discord_never_told_about_the_room_setup"),
+        impl.symbol("session_progress::hands_a_race_over_to_staff_after_sixty_minutes_and_keeps_the_thread"),
+        impl.symbol("discord_gateway::mentions_the_staff_role_in_a_staff_notice"),
+    ]
+}
+
 impl.Bind(ref.component("app").operation("sync_session_thread")) {
     code = [impl.symbol("syncSessionThread", "src/app/sessionThread.ts")]
     verified_by = [
@@ -274,6 +413,10 @@ impl.Bind(ref.component("app").operation("sync_session_thread")) {
         impl.symbol("matchmaking::opens_the_thread_of_one_session_while_another_one_hangs"),
         impl.symbol("session_thread::gives_up_on_a_deleted_thread_but_retries_other_errors"),
         impl.symbol("session_thread::mentions_everyone_and_offers_the_ready_button_only_during_the_ready_check"),
+        impl.symbol("session_thread::offers_only_the_controls_that_the_current_phase_accepts"),
+        impl.symbol("session_thread::shows_the_votes_the_host_and_then_the_room"),
+        impl.symbol("session_thread::deletes_the_old_message_before_a_repost_even_if_it_is_already_gone"),
+        impl.symbol("session_progress::notifies_the_players_of_every_new_phase_but_not_of_single_votes"),
         impl.symbol("session_thread::reuses_the_thread_that_an_earlier_attempt_created"),
         impl.symbol("session_thread::invites_the_others_when_a_player_has_left_the_server"),
     ]

@@ -28,7 +28,6 @@ import {
 import {
   CANCELLED_THREAD_GRACE_MS,
   findQueueBlock,
-  HOST_VOTE_MS,
   isQueueRestricted,
   type PenaltyLevel,
   QUEUE_COOLDOWN_MS,
@@ -36,6 +35,7 @@ import {
   resolveReadyCheck,
 } from "../domain/index.js";
 import { advanceMapRotation } from "./rotation.js";
+import { startHostVote } from "./sessionProgress.js";
 import { hasSessionMessage } from "./sessionThread.js";
 
 export type JoinQueueResult =
@@ -139,9 +139,10 @@ export function confirmReady(
     }
     markReady(db, sessionId, participant.playerId, now);
     if (readyCheckStatus(db, session, now) === "confirmed") {
-      saveSessionState(db, sessionId, "HOST_VOTE", now + HOST_VOTE_MS);
+      startHostVote(db, sessionId, now);
+    } else {
+      enqueueEffect(db, { type: "sync_session_thread", sessionId }, now);
     }
-    enqueueEffect(db, { type: "sync_session_thread", sessionId }, now);
     const readyCount = participants.filter((entry) => entry.readyAt !== null).length + 1;
     return { outcome: "confirmed", readyCount, playerCount: participants.length };
   });

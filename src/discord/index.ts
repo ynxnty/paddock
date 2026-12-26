@@ -21,8 +21,22 @@ export {
   createStatusHandler,
   renderPlayerStatus,
 } from "./players.js";
-export { InteractionRouter, type InteractionRouterOptions } from "./router.js";
+export {
+  type ComponentHandler,
+  InteractionRouter,
+  type InteractionRouterOptions,
+} from "./router.js";
 export { renderSessionMessage } from "./sessionMessage.js";
+export {
+  createCancelVoteHandler,
+  createCourseVoteHandler,
+  createFinishRaceHandler,
+  createHostChangeHandler,
+  createHostDeclineHandler,
+  createHostVolunteerHandler,
+  createRoomIdButtonHandler,
+  createRoomIdModalHandler,
+} from "./sessionProgress.js";
 export {
   createAdminTaRevokeHandler,
   createCourseAutocompleteHandler,

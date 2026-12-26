@@ -32,8 +32,29 @@ export type {
   PanelView,
   RankedCourse,
   SessionView,
+  SessionViewParticipant,
 } from "./ports.js";
 export { advanceMapRotation, type RotationReport, runRotationAction } from "./rotation.js";
+export {
+  advanceSessions,
+  type CourseVoteResult,
+  checkRoomIdEntry,
+  type DeclineHostResult,
+  declineHost,
+  type FinishRaceResult,
+  finishRace,
+  type HostChangeResult,
+  type MajorityVoteResult,
+  type ParticipationDenial,
+  type RoomIdEntryCheck,
+  type RoomIdResult,
+  requestHostChange,
+  submitRoomId,
+  type VolunteerResult,
+  volunteerAsHost,
+  voteForCancellation,
+  voteForCourse,
+} from "./sessionProgress.js";
 export { GracefulShutdown, type GracefulShutdownOptions } from "./shutdown.js";
 export { initializeDatabase } from "./startup.js";
 export {

@@ -135,8 +135,8 @@ courses:
 | Session State | 概要・正常遷移 | 制限時間（デフォルト） | タイムアウト・例外処理 |
 | :--- | :--- | :--- | :--- |
 | **`READY_CHECK`** | プライベートスレッドを生成し規定人数を招待。「参加確定」ボタンを全員押下で **`HOST_VOTE`** へ遷移。 | **3分** | 超過時は **`CANCELLED`**（レート変動なし）としスレッド閉鎖。**応答済み Player は Match Queue 先頭へ優先復帰**（復帰時点で待機数が規定人数以上なら即次セッション切出）。**未応答 Player は除外し1分間の Queue Cooldown を付与**（**Penalty Level** 非加算）。 |
-| **`HOST_VOTE`** | 参加者からランダムで **Host** 1名を選出。同時にスナップショット済み3 **Course** の投票UI（1人1票・締切まで変更可）を提示。全員投票完了または締切到達でコース確定（同票・0票は抽選）し **`ROOM_SETUP`** へ遷移。 | **2分** | **Host** 辞退または過半数のホスト変更要求で、立候補または未辞退者から再抽選（全員辞退なら **`CANCELLED`**）。過半数（`floor(N/2)+1`）の中止投票合意で **`CANCELLED`**（ペナルティなし）。 |
-| **`ROOM_SETUP`** | **Host** が非公開ロビーを作成し、モーダルから **16桁のルームID** を入力すると参加者全員へ選出コース・周回数・ルームID Embed を通知し **`RACING`** へ遷移。 | **10分** | ルームID誤入力時は `ROOM_SETUP` 中および `RACING` 開始直後も **Host** が上書き修正可能。期限超過時は **`CANCELLED`** とし、**無応答だった Host のみ Penalty Level +1**。過半数の中止投票合意で **`CANCELLED`**（ペナルティなし）。 |
+| **`HOST_VOTE`** | 参加者からランダムで **Host** 1名を選出。同時にスナップショット済み3 **Course** の投票UI（1人1票・締切まで変更可）を提示。全員投票完了または締切到達でコース確定（同票・0票は抽選）し **`ROOM_SETUP`** へ遷移。 | **2分** | **Host** 辞退または過半数のホスト変更要求で、立候補または未辞退者から再抽選（全員辞退なら **`CANCELLED`**）。立候補は交代時に優先され、辞退の取り消しを兼ねる。過半数（`floor(N/2)+1`）の中止投票合意で **`CANCELLED`**（ペナルティなし）。 |
+| **`ROOM_SETUP`** | **Host** が非公開ロビーを作成し、モーダルから **16桁のルームID** を入力すると参加者全員へ選出コース・周回数・ルームID Embed を通知し **`RACING`** へ遷移。 | **10分** | ルームID誤入力時は `ROOM_SETUP` 中および `RACING` 開始直後も **Host** が上書き修正可能。期限超過時は **`CANCELLED`** とし、**無応答だった Host のみ Penalty Level +1**（Discord障害で `ROOM_SETUP` の案内を一度も表示できなかった場合は加算しない）。**Host** 交代時は新しい **Host** のために10分を数え直す。過半数の中止投票合意で **`CANCELLED`**（ペナルティなし）。 |
 | **`RACING`** | 全員入室・予選・グリッド整列・本番レースを実施。原則 **Host** の「レース終了・結果提出へ」押下で **`SUBMITTING`** へ遷移（ルームID発行から10分経過後は **Host** 以外の過半数でも遷移可）。 | **60分** | 60分超過時は自動削除せず **`DISPUTED`** へ遷移し **Staff** へ通知。ロビー破綻時は参加者1名（理由モーダル付き）で **`DISPUTED`** へ遷移可能。 |
 | **`SUBMITTING`** | 各自がセレクトメニュー（1〜N位）で自己申告し、**Result Proof** 提出（最低1枚）と **Submission Approval** を行う。定足数（`floor(N/2)+1`）の承認達成でレート計算・**DNF** 処罰反映・履歴保存を行い **`COMPLETED`** へ遷移。 | **30分** | 30分超過時は自動削除せず **`DISPUTED`** へ遷移し **Staff** へ通知。参加者1名（理由モーダル付き）の「異議申し立て」押下で **`DISPUTED`** へ遷移。 |
 | **`DISPUTED`** | スレッド自動削除タイマーを停止し、**Player** の順位変更・承認をロックして `STAFF_ROLE_ID` へメンション通知。**Staff** の `/admin session-resolve` 実行まで待機。 | なし（手動解決まで保持） | `finalize` → **`COMPLETED`**（確定順位でレート計算＋**DNF** ペナルティ）<br>`reopen` → **`SUBMITTING`**（承認を0リセットしタイマー再設定）<br>`void` → **`CANCELLED`**（レート変動なし・ペナルティなし） |
@@ -217,7 +217,7 @@ courses:
 ### 5.2 ステートレス `customId` 命名規約
 すべての Message Component は `<domain>:<action>:<id>[:<arg>]` 形式を採用し、メモリ状態を持たず DB から検証・遷移する。
 * `queue:join` / `queue:leave`
-* `session:ready:<sessionId>` / `session:vote:<sessionId>` / `session:host_decline:<sessionId>` / `session:host_volunteer:<sessionId>` / `session:cancel_vote:<sessionId>`
+* `session:ready:<sessionId>` / `session:vote:<sessionId>` / `session:host_decline:<sessionId>` / `session:host_volunteer:<sessionId>` / `session:host_change:<sessionId>` / `session:cancel_vote:<sessionId>`
 * `session:room_modal:<sessionId>` / `session:finish_race:<sessionId>` / `session:rank:<sessionId>` / `session:dnf_proxy:<sessionId>` / `session:approve:<sessionId>` / `session:dispute:<sessionId>`
 * `history:page:<playerId>:<pageIndex>`
 * `ta:approve:<submissionId>` / `ta:reject:<submissionId>` / `ta:reject_modal:<submissionId>`
@@ -236,13 +236,13 @@ courses:
 | `map_rotations` | `week_start_jst`（PK）, `slot` (`current` / `next` / `archived`), `course_ids_json`, `created_at` |
 | `queue_entries` | `player_id`（PK）, `priority`（優先復帰フラグ）, `enqueued_at` |
 | `sessions` | `id`, `season_id`, `state`（8状態）, `thread_id`, `host_player_id`, `rotation_course_ids_json`, `selected_course_id`, `room_id`, `expires_at`, `thread_deleted_at`, `created_at`, `completed_at` |
-| `session_participants` | `(session_id, player_id)` PK, `ready_at`, `voted_course_id`, `host_declined`, `cancel_voted`, `declared_rank`, `is_dnf`, `approved_at`, `final_rank`, `mmr_before`, `mmr_after` |
+| `session_participants` | `(session_id, player_id)` PK, `ready_at`, `voted_course_id`, `host_declined`, `host_volunteered`, `host_change_voted`, `cancel_voted`, `finish_voted`, `declared_rank`, `is_dnf`, `approved_at`, `final_rank`, `mmr_before`, `mmr_after` |
 | `session_proofs` | `id`, `session_id`, `submitted_by_player_id`, `attachment_url`, `archive_message_id`, `created_at` |
 | `ta_submissions` | `id`, `player_id`, `course_id`, `time_ms`, `video_url`, `status` (`PENDING` / `APPROVED` / `REJECTED` / `REVOKED`), `reviewed_by_discord_id`, `reason`, `submitted_at`, `reviewed_at` |
 | `reports` | `id`, `session_id`, `reporter_player_id`, `target_player_id`, `category` (`malicious` / `unclean`), `video_url`, `status` (`PENDING` / `APPROVED` / `REJECTED`), `reviewed_by_discord_id`, `created_at` |
 | `penalty_events` | `id`, `player_id`, `source` (`dnf` / `room_timeout` / `report_malicious` / `report_unclean` / `decay` / `admin`), `delta`, `level_after`, `reason`, `created_at` |
 | `persistent_messages` | `key`（`queue` / `rotation` / `ta_ranking` / `session:<sessionId>`）, `channel_id`, `message_id`, `updated_at` |
-| `pending_effects` | `id`, `type`（`delete_thread` / `sync_session_thread` / `request_ta_review` / `sync_record_holder_role` / `update_embed` / `archive_proof` / `notify_user` / `notify_admin_log`）, `payload_json`, `attempts`, `next_retry_at`, `completed_at` |
+| `pending_effects` | `id`, `type`（`delete_thread` / `sync_session_thread` / `request_ta_review` / `sync_record_holder_role` / `update_embed` / `archive_proof` / `notify_user` / `notify_admin_log` / `notify_staff`）, `payload_json`, `attempts`, `next_retry_at`, `completed_at` |
 
 ---
 
