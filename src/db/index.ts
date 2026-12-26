@@ -5,7 +5,7 @@ export {
   runImmediateTransaction,
 } from "./connection.js";
 export { runMigrations } from "./migrate.js";
-export { listActiveCourseIds, syncCourses } from "./repositories/courses.js";
+export { findCourses, listActiveCourseIds, syncCourses } from "./repositories/courses.js";
 export {
   findRotationCourses,
   findRotationSlot,
@@ -37,12 +37,34 @@ export { insertSeasonRating } from "./repositories/playerSeasonRatings.js";
 export {
   findPlayer,
   findPublicPlayerProfile,
+  findQueueCooldown,
   insertPlayer,
   type PlayerIdentity,
   type PublicPlayerProfile,
+  saveQueueCooldown,
   updateIgn,
 } from "./repositories/players.js";
-export { countQueueEntries } from "./repositories/queueEntries.js";
+export {
+  countQueueEntries,
+  deleteQueueEntries,
+  insertQueueEntry,
+  isQueued,
+  listQueue,
+} from "./repositories/queueEntries.js";
 export { findRecordHolder } from "./repositories/recordHolders.js";
 export { ensureActiveSeason, getActiveSeasonId } from "./repositories/seasons.js";
+export {
+  findActiveSessionId,
+  findSession,
+  insertSession,
+  listExpiredSessions,
+  listParticipants,
+  listThreadsToDelete,
+  markReady,
+  markThreadDeleted,
+  type SessionParticipant,
+  type SessionRecord,
+  saveSessionState,
+  saveSessionThread,
+} from "./repositories/sessions.js";
 export * as schema from "./schema.js";

@@ -1,10 +1,14 @@
 import pino from "pino";
 import {
   advanceMapRotation,
+  advanceMatchmaking,
+  confirmReady,
   decayPenalties,
   ErrorReporter,
   getPlayerStatus,
   initializeDatabase,
+  joinQueue,
+  leaveQueue,
   Outbox,
   PanelPublisher,
   PollingWorker,
@@ -23,7 +27,10 @@ import {
   createDiscordClient,
   createDiscordGateway,
   createProfileIgnHandler,
+  createQueueJoinHandler,
+  createQueueLeaveHandler,
   createRegisterHandler,
+  createSessionReadyHandler,
   createStatusHandler,
   InteractionRouter,
   registerCommands,
@@ -100,11 +107,20 @@ export async function bootstrap(): Promise<void> {
       },
       { name: "penalty decay", run: () => decayPenalties(dbHandle) },
       { name: "map rotation", run: () => advanceMapRotation(dbHandle) },
+      {
+        name: "matchmaking",
+        run: () => advanceMatchmaking(dbHandle, env.SESSION_PLAYER_COUNT),
+      },
       { name: "outbox", run: () => outbox.processDue() },
     ],
     onTaskError: (name, error) => void errors.report(`Polling worker: ${name}`, error),
   });
 
+  /** Carries out the side effects of a state change now instead of at the next polling tick. */
+  const deliver = <T>(result: T): T => {
+    outbox.processDue().catch((error: unknown) => void errors.report("Outbox", error));
+    return result;
+  };
   const router = new InteractionRouter({
     staffRoleId: env.STAFF_ROLE_ID,
     onError: (context, error) => errors.report(`Interaction ${context}`, error),
@@ -132,6 +148,25 @@ export async function bootstrap(): Promise<void> {
     .command(
       "status",
       createStatusHandler((userId) => getPlayerStatus(dbHandle, userId)),
+    )
+    .button(
+      "queue:join",
+      "everyone",
+      createQueueJoinHandler((userId) =>
+        deliver(joinQueue(dbHandle, env.SESSION_PLAYER_COUNT, userId)),
+      ),
+    )
+    .button(
+      "queue:leave",
+      "everyone",
+      createQueueLeaveHandler((userId) => deliver(leaveQueue(dbHandle, userId))),
+    )
+    .button(
+      "session:ready",
+      "everyone",
+      createSessionReadyHandler((sessionId, userId) =>
+        deliver(confirmReady(dbHandle, sessionId, userId)),
+      ),
     );
   client.on("interactionCreate", (interaction) => void router.handle(interaction));
 

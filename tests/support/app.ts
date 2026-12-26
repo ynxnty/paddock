@@ -1,4 +1,4 @@
-import type { DiscordGateway, PanelView } from "../../src/app/index.js";
+import type { DiscordGateway, PanelView, SessionView } from "../../src/app/index.js";
 import { initializeDatabase } from "../../src/app/index.js";
 import { type DatabaseHandle, openDatabase } from "../../src/db/index.js";
 
@@ -21,6 +21,11 @@ export function openInitializedDatabase(): DatabaseHandle {
 /** In-memory Discord: panel messages live in a Map so tests can delete them as if removed in Discord. */
 export class FakeDiscord implements DiscordGateway {
   readonly messages = new Map<string, { channelId: string; view: PanelView }>();
+  /** Session threads by ID, with the latest version of their one message. */
+  readonly threads = new Map<
+    string,
+    { sessionId: number; members: string[]; view?: SessionView }
+  >();
   readonly deletedThreads: string[] = [];
   readonly notifications: string[] = [];
   readonly adminLogs: string[] = [];
@@ -39,6 +44,27 @@ export class FakeDiscord implements DiscordGateway {
   async deleteThread(threadId: string): Promise<void> {
     await this.call();
     this.deletedThreads.push(threadId);
+  }
+
+  async openSessionThread(sessionId: number, memberDiscordIds: string[]): Promise<string> {
+    await this.call();
+    const threadId = `thread-${sessionId}`;
+    this.threads.set(threadId, { sessionId, members: memberDiscordIds });
+    return threadId;
+  }
+
+  async publishSessionMessage(
+    threadId: string,
+    existingMessageId: string | null,
+    view: SessionView,
+  ): Promise<string | null> {
+    await this.call();
+    const thread = this.threads.get(threadId);
+    if (thread === undefined) {
+      return null;
+    }
+    thread.view = view;
+    return existingMessageId ?? `message-${this.nextMessageId++}`;
   }
 
   async syncRecordHolderRole(roleId: string, holderDiscordId: string | null): Promise<void> {

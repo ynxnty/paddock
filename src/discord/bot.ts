@@ -1,13 +1,23 @@
 import {
+  ChannelType,
   Client,
   DiscordAPIError,
   GatewayIntentBits,
   RESTJSONErrorCodes,
   type SendableChannels,
+  ThreadAutoArchiveDuration,
 } from "discord.js";
 import type { DiscordGateway } from "../app/index.js";
 import type { EnvConfig } from "../config/index.js";
-import { renderPanel } from "./panels.js";
+import { type PanelMessage, renderPanel } from "./panels.js";
+import { renderSessionMessage, type SessionMessage } from "./sessionMessage.js";
+
+/** The bot opened the thread itself, so missing access can only be about the invited user. */
+const UNINVITABLE_CODES = [
+  RESTJSONErrorCodes.UnknownMember,
+  RESTJSONErrorCodes.UnknownUser,
+  RESTJSONErrorCodes.MissingAccess,
+];
 
 export function createDiscordClient(): Client {
   return new Client({
@@ -24,7 +34,54 @@ export function createDiscordGateway(client: Client, env: EnvConfig): DiscordGat
     return channel;
   }
 
+  async function publish(
+    channelId: string,
+    existingMessageId: string | null,
+    message: PanelMessage | SessionMessage,
+  ): Promise<string> {
+    const channel = await fetchSendableChannel(channelId);
+    if (existingMessageId !== null) {
+      // Edit by ID: without the GuildMessages intent, a cached message may already be deleted.
+      const edited = await ignoreApiError(RESTJSONErrorCodes.UnknownMessage, () =>
+        channel.messages.edit(existingMessageId, message),
+      );
+      if (edited !== undefined) {
+        return existingMessageId;
+      }
+    }
+    const posted = await channel.send(message);
+    return posted.id;
+  }
+
   return {
+    async openSessionThread(sessionId, memberDiscordIds) {
+      const channel = await client.channels.fetch(env.QUEUE_CHANNEL_ID);
+      if (channel?.type !== ChannelType.GuildText) {
+        throw new Error(`Channel ${env.QUEUE_CHANNEL_ID} is not a text channel`);
+      }
+      const name = `session-${sessionId}`;
+      // An earlier attempt may have failed after Discord created the thread.
+      const { threads } = await channel.threads.fetchActive();
+      const thread =
+        threads.find((active) => active.name === name && active.ownerId === client.user?.id) ??
+        (await channel.threads.create({
+          name,
+          type: ChannelType.PrivateThread,
+          invitable: false,
+          autoArchiveDuration: ThreadAutoArchiveDuration.OneDay,
+        }));
+      for (const memberId of memberDiscordIds) {
+        // Players who left the server cannot be invited, and must not keep the others waiting.
+        await ignoreApiError(UNINVITABLE_CODES, () => thread.members.add(memberId));
+      }
+      return thread.id;
+    },
+    async publishSessionMessage(threadId, existingMessageId, view) {
+      const messageId = await ignoreApiError(RESTJSONErrorCodes.UnknownChannel, () =>
+        publish(threadId, existingMessageId, renderSessionMessage(view)),
+      );
+      return messageId ?? null;
+    },
     async deleteThread(threadId) {
       await ignoreApiError(RESTJSONErrorCodes.UnknownChannel, async () => {
         const channel = await client.channels.fetch(threadId);
@@ -72,29 +129,20 @@ export function createDiscordGateway(client: Client, env: EnvConfig): DiscordGat
       await channel.send({ content, allowedMentions: { parse: [] } });
     },
     async publishPanel(channelId, existingMessageId, view) {
-      const channel = await fetchSendableChannel(channelId);
-      const message = renderPanel(view);
-      if (existingMessageId !== null) {
-        // Edit by ID: without the GuildMessages intent, a cached message may already be deleted.
-        const edited = await ignoreApiError(RESTJSONErrorCodes.UnknownMessage, () =>
-          channel.messages.edit(existingMessageId, message),
-        );
-        if (edited !== undefined) {
-          return existingMessageId;
-        }
-      }
-      const posted = await channel.send(message);
-      return posted.id;
+      return publish(channelId, existingMessageId, renderPanel(view));
     },
   };
 }
 
-/** Resolves to undefined when Discord answers with `code`; any other failure is rethrown. */
-async function ignoreApiError<T>(code: number, call: () => Promise<T>): Promise<T | undefined> {
+/** Resolves to undefined when Discord answers with one of `codes`; other failures are rethrown. */
+async function ignoreApiError<T>(
+  codes: number | readonly number[],
+  call: () => Promise<T>,
+): Promise<T | undefined> {
   try {
     return await call();
   } catch (error) {
-    if (error instanceof DiscordAPIError && error.code === code) {
+    if (error instanceof DiscordAPIError && [codes].flat().includes(Number(error.code))) {
       return undefined;
     }
     throw error;

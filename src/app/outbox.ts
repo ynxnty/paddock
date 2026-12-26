@@ -10,6 +10,7 @@ import {
 import type { DiscordEffect } from "../domain/index.js";
 import type { PanelPublisher } from "./panels.js";
 import type { DiscordGateway } from "./ports.js";
+import { syncSessionThread } from "./sessionThread.js";
 
 const BASE_RETRY_DELAY_MS = 15_000;
 const MAX_RETRY_DELAY_MS = 60 * 60 * 1000;
@@ -104,6 +105,8 @@ export class Outbox {
     switch (effect.type) {
       case "delete_thread":
         return gateway.deleteThread(effect.threadId);
+      case "sync_session_thread":
+        return syncSessionThread(this.options.dbHandle, gateway, effect.sessionId, this.clock());
       case "sync_record_holder_role": {
         const holder = findRecordHolder(this.options.dbHandle.db, effect.courseId);
         return gateway.syncRecordHolderRole(holder.roleId, holder.discordUserId);
@@ -125,6 +128,8 @@ function syncTarget(effect: DiscordEffect): string | undefined {
   switch (effect.type) {
     case "update_embed":
       return `panel:${effect.panelKey}`;
+    case "sync_session_thread":
+      return `session:${effect.sessionId}`;
     case "sync_record_holder_role":
       return `role:${effect.courseId}`;
     default:

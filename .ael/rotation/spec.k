@@ -90,5 +90,8 @@ impl.Bind(ref.invariant("inv_rotation_01")) {
 }
 
 impl.Bind(ref.invariant("inv_rotation_02")) {
-    unverified = [impl.Gap { reason = "Pending session snapshot implementation and Vitest verifier" }]
+    verified_by = [
+        impl.symbol("matchmaking::keeps_the_courses_of_a_session_across_a_weekly_rollover_and_a_reroll"),
+        impl.symbol("matchmaking::uses_the_new_week_from_midnight_even_before_the_next_polling_tick"),
+    ]
 }

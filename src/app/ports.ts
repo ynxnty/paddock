@@ -1,3 +1,5 @@
+import type { SessionState } from "../domain/index.js";
+
 export interface PanelCourse {
   name: string;
   laps: number;
@@ -9,11 +11,28 @@ export type PanelView =
   | { key: "rotation"; current: PanelCourse[] | null; next: PanelCourse[] | null }
   | { key: "ta_ranking"; courses: PanelCourse[] | null };
 
+/** Everything the message in a Session's thread displays. */
+export interface SessionView {
+  sessionId: number;
+  state: SessionState;
+  expiresAt: number | null;
+  courses: PanelCourse[];
+  participants: { discordUserId: string; ready: boolean }[];
+}
+
 /**
  * Every method must be safe to repeat: the outbox retries a call whenever it cannot tell that the
  * previous attempt succeeded. A target that no longer exists counts as success.
  */
 export interface DiscordGateway {
+  /** Opens the Session's private thread, or finds the one already open, and invites everyone. */
+  openSessionThread(sessionId: number, memberDiscordIds: string[]): Promise<string>;
+  /** Like `publishPanel`, but resolves to null when the thread no longer exists. */
+  publishSessionMessage(
+    threadId: string,
+    existingMessageId: string | null,
+    view: SessionView,
+  ): Promise<string | null>;
   deleteThread(threadId: string): Promise<void>;
   /** Leaves the role on the given member only, or on nobody when null. */
   syncRecordHolderRole(roleId: string, holderDiscordId: string | null): Promise<void>;

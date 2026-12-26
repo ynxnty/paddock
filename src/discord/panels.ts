@@ -62,7 +62,7 @@ function queueButtons(): ActionRowBuilder<ButtonBuilder> {
   );
 }
 
-function formatCourses(courses: PanelCourse[] | null): string {
+export function formatCourses(courses: PanelCourse[] | null): string {
   if (courses === null || courses.length === 0) {
     return "未定";
   }

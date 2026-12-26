@@ -1,4 +1,4 @@
-import { asc, eq, notInArray } from "drizzle-orm";
+import { asc, eq, inArray, notInArray } from "drizzle-orm";
 import type { CourseConfig } from "../../config/index.js";
 import type { PaddockDatabase } from "../connection.js";
 import { courses } from "../schema.js";
@@ -29,6 +29,23 @@ export function syncCourses(db: PaddockDatabase, configured: readonly CourseConf
       ),
     )
     .run();
+}
+
+/** The given Courses in the given order. Unknown IDs are left out. */
+export function findCourses(
+  db: PaddockDatabase,
+  ids: readonly string[],
+): { name: string; laps: number }[] {
+  const rows = db
+    .select()
+    .from(courses)
+    .where(inArray(courses.id, [...ids]))
+    .all();
+  const byId = new Map(rows.map((row) => [row.id, row]));
+  return ids.flatMap((id) => {
+    const course = byId.get(id);
+    return course === undefined ? [] : [{ name: course.name, laps: course.laps }];
+  });
 }
 
 export function listActiveCourseIds(db: PaddockDatabase): string[] {

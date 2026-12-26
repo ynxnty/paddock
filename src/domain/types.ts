@@ -15,6 +15,10 @@ export const TERMINAL_SESSION_STATES = ["COMPLETED", "CANCELLED"] as const;
 
 export type TerminalSessionState = (typeof TERMINAL_SESSION_STATES)[number];
 
+export function isTerminalSessionState(state: SessionState): state is TerminalSessionState {
+  return (TERMINAL_SESSION_STATES as readonly SessionState[]).includes(state);
+}
+
 export type PenaltyLevel = 0 | 1 | 2 | 3 | 4 | 5;
 
 export const REPORT_CATEGORIES = ["malicious", "unclean"] as const;

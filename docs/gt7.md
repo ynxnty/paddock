@@ -241,8 +241,8 @@ courses:
 | `ta_submissions` | `id`, `player_id`, `course_id`, `time_ms`, `video_url`, `status` (`PENDING` / `APPROVED` / `REJECTED` / `REVOKED`), `reviewed_by_discord_id`, `reason`, `submitted_at`, `reviewed_at` |
 | `reports` | `id`, `session_id`, `reporter_player_id`, `target_player_id`, `category` (`malicious` / `unclean`), `video_url`, `status` (`PENDING` / `APPROVED` / `REJECTED`), `reviewed_by_discord_id`, `created_at` |
 | `penalty_events` | `id`, `player_id`, `source` (`dnf` / `room_timeout` / `report_malicious` / `report_unclean` / `decay` / `admin`), `delta`, `level_after`, `reason`, `created_at` |
-| `persistent_messages` | `key`（`queue` / `rotation` / `ta_ranking`）, `channel_id`, `message_id`, `updated_at` |
-| `pending_effects` | `id`, `type`（`delete_thread` / `sync_record_holder_role` / `update_embed` / `archive_proof` / `notify_user` / `notify_admin_log`）, `payload_json`, `attempts`, `next_retry_at`, `completed_at` |
+| `persistent_messages` | `key`（`queue` / `rotation` / `ta_ranking` / `session:<sessionId>`）, `channel_id`, `message_id`, `updated_at` |
+| `pending_effects` | `id`, `type`（`delete_thread` / `sync_session_thread` / `sync_record_holder_role` / `update_embed` / `archive_proof` / `notify_user` / `notify_admin_log`）, `payload_json`, `attempts`, `next_retry_at`, `completed_at` |
 
 ---
 

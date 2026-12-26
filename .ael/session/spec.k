@@ -63,6 +63,19 @@ ael.Operation(ref.component("domain"), "transition_ready_check") {
     preserves = [ref.invariant("inv_session_01")]
 }
 
+ael.Operation(ref.component("app"), "advance_ready_check") {
+    title = "Confirm or expire READY_CHECK"
+    statement = "Records confirmations, requeues confirmed Players after a timeout, and schedules thread deletion."
+    satisfies = [ref.requirement("req_session_01")]
+    preserves = [ref.invariant("inv_session_01")]
+}
+
+ael.Operation(ref.component("app"), "sync_session_thread") {
+    title = "Sync Session thread"
+    statement = "Opens the Session's private thread once, invites its Players, and keeps its message current."
+    satisfies = [ref.requirement("req_session_01")]
+}
+
 ael.Operation(ref.component("domain"), "transition_host_vote") {
     title = "Resolve HOST_VOTE and host handoff"
     statement = "Completes course voting into ROOM_SETUP or cancels when all decline hosting or a majority votes to cancel."
@@ -215,8 +228,60 @@ ael.State(ref.component("domain"), "session_lifecycle") {
     ]
 }
 
+impl.Bind(ref.component("app").operation("enqueue_and_pop_session")) {
+    code = [
+        impl.symbol("joinQueue", "src/app/matchmaking.ts"),
+        impl.symbol("leaveQueue", "src/app/matchmaking.ts"),
+    ]
+    verified_by = [
+        impl.symbol("matchmaking::turns_away_unregistered_restricted_cooling_down_and_already_active_players"),
+        impl.symbol("matchmaking::keeps_a_player_in_a_confirmed_session_out_of_the_queue"),
+        impl.symbol("matchmaking::queues_a_player_once_and_lets_them_leave"),
+        impl.symbol("matchmaking::starts_concurrent_sessions_in_joining_order_and_keeps_recruiting"),
+        impl.symbol("matchmaking::removes_a_player_restricted_while_waiting_instead_of_matching_them"),
+        impl.symbol("matchmaking::uses_the_new_week_from_midnight_even_before_the_next_polling_tick"),
+        impl.symbol("match_queue_buttons::explains_every_join_result_only_to_the_caller"),
+    ]
+}
+
+impl.Bind(ref.component("domain").operation("transition_ready_check")) {
+    code = [impl.symbol("resolveReadyCheck", "src/domain/matchmaking.ts")]
+    verified_by = [impl.symbol("matchmaking_rules::resolves_a_ready_check_by_unanimity_or_deadline")]
+}
+
+impl.Bind(ref.component("app").operation("advance_ready_check")) {
+    code = [
+        impl.symbol("confirmReady", "src/app/matchmaking.ts"),
+        impl.symbol("advanceMatchmaking", "src/app/matchmaking.ts"),
+    ]
+    verified_by = [
+        impl.symbol("matchmaking::moves_to_host_vote_only_when_every_participant_confirms"),
+        impl.symbol("matchmaking::does_not_accept_a_confirmation_after_three_minutes"),
+        impl.symbol("matchmaking::returns_confirmed_players_to_the_front_after_a_timeout_and_matches_them_at_once"),
+        impl.symbol("matchmaking::does_not_raise_the_penalty_level_of_a_player_who_missed_the_ready_check"),
+        impl.symbol("matchmaking::deletes_the_thread_of_a_cancelled_session_five_minutes_later"),
+    ]
+}
+
+impl.Bind(ref.component("app").operation("sync_session_thread")) {
+    code = [impl.symbol("syncSessionThread", "src/app/sessionThread.ts")]
+    verified_by = [
+        impl.symbol("matchmaking::opens_the_thread_once_discord_recovers"),
+        impl.symbol("matchmaking::closes_a_thread_whose_session_ended_while_it_was_being_opened"),
+        impl.symbol("matchmaking::opens_no_thread_for_a_session_that_ended_while_discord_was_down"),
+        impl.symbol("session_thread::opens_one_private_thread_even_when_the_first_attempt_fails_halfway"),
+        impl.symbol("session_thread::invites_the_others_when_a_player_has_left_the_server"),
+    ]
+}
+
 impl.Bind(ref.invariant("inv_session_01")) {
-    unverified = [impl.Gap { reason = "Pending Match Queue eligibility implementation and Vitest verifier" }]
+    verified_by = [
+        impl.symbol("matchmaking_rules::blocks_a_player_for_each_disqualifying_condition"),
+        impl.symbol("matchmaking_rules::lets_a_player_back_in_the_moment_a_time_limit_ends"),
+        impl.symbol("matchmaking::turns_away_unregistered_restricted_cooling_down_and_already_active_players"),
+        impl.symbol("matchmaking::keeps_a_player_in_a_confirmed_session_out_of_the_queue"),
+        impl.symbol("matchmaking::removes_a_player_restricted_while_waiting_instead_of_matching_them"),
+    ]
 }
 
 impl.Bind(ref.invariant("inv_session_02")) {
