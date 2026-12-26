@@ -24,12 +24,14 @@ import {
   proposeDnf,
   registerPlayer,
   requestHostChange,
+  reviewReport,
   reviewTimeAttack,
   revokeTimeAttack,
   runRotationAction,
   setPenaltyLevel,
   setupPanels,
   submitProof,
+  submitReport,
   submitRoomId,
   submitTimeAttack,
   updatePlayerIgn,
@@ -60,6 +62,8 @@ import {
   createQueueLeaveHandler,
   createRankHandler,
   createRegisterHandler,
+  createReportReviewHandler,
+  createReportSubmitHandler,
   createRoomIdButtonHandler,
   createRoomIdModalHandler,
   createSessionProofHandler,
@@ -299,6 +303,24 @@ export async function bootstrap(): Promise<void> {
       "ta:reject_modal",
       "staff",
       createTaRejectModalHandler((review) => withEffects(reviewTimeAttack(dbHandle, review))),
+    )
+    .command(
+      "report submit",
+      createReportSubmitHandler((entry) => withEffects(submitReport(dbHandle, entry))),
+    )
+    .button(
+      "report:approve",
+      "staff",
+      createReportReviewHandler("APPROVED", (review) =>
+        withEffects(reviewReport(dbHandle, review)),
+      ),
+    )
+    .button(
+      "report:reject",
+      "staff",
+      createReportReviewHandler("REJECTED", (review) =>
+        withEffects(reviewReport(dbHandle, review)),
+      ),
     )
     .command(
       "admin ta-revoke",

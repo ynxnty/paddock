@@ -23,6 +23,8 @@ export interface SessionRecord {
   /** Deadline of the current state. In a terminal state, when the thread is to be deleted. */
   expiresAt: number | null;
   threadDeletedAt: number | null;
+  /** Null unless the state is COMPLETED. */
+  completedAt: number | null;
 }
 
 export interface SessionParticipant extends SubmissionEntry {
@@ -279,5 +281,6 @@ function toSessionRecord(row: typeof sessions.$inferSelect): SessionRecord {
     roomId: row.roomId,
     expiresAt: row.expiresAt,
     threadDeletedAt: row.threadDeletedAt,
+    completedAt: row.completedAt,
   };
 }

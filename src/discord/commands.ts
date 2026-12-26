@@ -6,7 +6,7 @@ import {
   SlashCommandBuilder,
 } from "discord.js";
 import type { EnvConfig } from "../config/index.js";
-import { IGN_MAX_LENGTH, REPORT_CATEGORIES } from "../domain/index.js";
+import { IGN_MAX_LENGTH, REPORT_CATEGORIES, type ReportCategory } from "../domain/index.js";
 
 /** Keeps notices that quote the reason below the 2000-character limit of a message. */
 export const REASON_MAX_LENGTH = 1000;
@@ -31,7 +31,7 @@ export const COMMAND_ACCESS = {
 
 export type CommandPath = keyof typeof COMMAND_ACCESS;
 
-const REPORT_CATEGORY_LABELS: Record<(typeof REPORT_CATEGORIES)[number], string> = {
+export const REPORT_CATEGORY_LABELS: Record<ReportCategory, string> = {
   malicious: "悪質妨害",
   unclean: "意図しない不注意接触",
 };

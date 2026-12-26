@@ -4,6 +4,7 @@ import {
   findIncompleteEffect,
   findProof,
   findRecordHolder,
+  findReport,
   findTaSubmission,
   listDueEffectIds,
   makeIncompleteEffectsDue,
@@ -138,6 +139,13 @@ export class Outbox {
         const submission = findTaSubmission(this.options.dbHandle.db, effect.submissionId);
         if (submission?.status === "PENDING") {
           await gateway.requestTaReview(submission);
+        }
+        return;
+      }
+      case "request_report_review": {
+        const report = findReport(this.options.dbHandle.db, effect.reportId);
+        if (report?.status === "PENDING") {
+          await gateway.requestReportReview(report);
         }
         return;
       }

@@ -61,6 +61,12 @@ export {
   isQueued,
   listQueue,
 } from "./repositories/queueEntries.js";
+export {
+  findReport,
+  hasReport,
+  insertReport,
+  saveReportReview,
+} from "./repositories/reports.js";
 export { ensureActiveSeason, getActiveSeasonId } from "./repositories/seasons.js";
 export {
   clearDnfVotes,

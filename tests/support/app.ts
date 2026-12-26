@@ -1,7 +1,7 @@
 import type { DiscordGateway, PanelView, SessionView } from "../../src/app/index.js";
 import { initializeDatabase } from "../../src/app/index.js";
 import { type DatabaseHandle, openDatabase } from "../../src/db/index.js";
-import type { ResultProof, TaSubmission } from "../../src/domain/index.js";
+import type { Report, ResultProof, TaSubmission } from "../../src/domain/index.js";
 
 export const TEST_COURSES = ["suzuka", "fuji", "spa", "monza", "interlagos", "red-bull-ring"].map(
   (id) => ({
@@ -37,6 +37,7 @@ export class FakeDiscord implements DiscordGateway {
   readonly deletedThreads: string[] = [];
   readonly notifications: string[] = [];
   readonly taReviews: TaSubmission[] = [];
+  readonly reportReviews: Report[] = [];
   readonly archivedProofs: ResultProof[] = [];
   readonly adminLogs: string[] = [];
   readonly staffNotices: string[] = [];
@@ -118,6 +119,11 @@ export class FakeDiscord implements DiscordGateway {
   async requestTaReview(submission: TaSubmission): Promise<void> {
     await this.call();
     this.taReviews.push(submission);
+  }
+
+  async requestReportReview(report: Report): Promise<void> {
+    await this.call();
+    this.reportReviews.push(report);
   }
 
   async notifyAdminLog(content: string): Promise<void> {

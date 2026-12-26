@@ -12,6 +12,7 @@ export type DiscordEffect =
   /** Copies the image to the proof archive, where it outlives the thread. */
   | { type: "archive_proof"; proofId: number }
   | { type: "request_ta_review"; submissionId: number }
+  | { type: "request_report_review"; reportId: number }
   | { type: "sync_record_holder_role"; courseId: string }
   | { type: "update_embed"; panelKey: PanelKey }
   | { type: "notify_user"; discordUserId: string; content: string }

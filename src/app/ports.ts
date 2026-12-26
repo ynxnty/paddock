@@ -1,5 +1,6 @@
 import type {
   CancellationReason,
+  Report,
   ResultProof,
   SessionState,
   TaSubmission,
@@ -92,6 +93,8 @@ export interface DiscordGateway {
   archiveProof(proof: ResultProof): Promise<string>;
   /** Posts the submission with approve and reject buttons for Staff. */
   requestTaReview(submission: TaSubmission): Promise<void>;
+  /** Posts the Report with approve and reject buttons for Staff. */
+  requestReportReview(report: Report): Promise<void>;
   notifyAdminLog(content: string): Promise<void>;
   /** Like `notifyAdminLog`, but mentions the Staff role. */
   notifyStaff(content: string): Promise<void>;

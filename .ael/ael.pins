@@ -1,5 +1,33 @@
 {
   "entities": {
+    "invariant.inv_mod_01": {
+      "verifier_symbols": {
+        "tests::app::reports.test::session_reports::accepts_reports_only_about_completed_sessions": {
+          "file": "tests/app/reports.test.ts",
+          "body_hash": "901a5a1c2e1d049f53fc5d173bcd0c2750c82bb2bdf044fb0b075e46e68ed3a9"
+        },
+        "tests::app::reports.test::session_reports::rejects_a_repeated_report_of_the_same_target_in_the_same_session": {
+          "file": "tests/app/reports.test.ts",
+          "body_hash": "0eb3678593258cd7ed8dc13e34b18820a4ac38693b010be5586eb554b9f44f86"
+        },
+        "tests::app::reports.test::session_reports::rejects_outsiders_self_reports_and_targets_outside_the_session": {
+          "file": "tests/app/reports.test.ts",
+          "body_hash": "87dac73168d4a1bfb0bc5cf932b5aba7608bc9540a3042403e2adfe2e72f9eab"
+        },
+        "tests::app::reports.test::session_reports::rejects_reports_later_than_48_hours_after_completion": {
+          "file": "tests/app/reports.test.ts",
+          "body_hash": "f564c8266c6540eb34db51c694b1fed975dba20db5504b56bc375c72a404782b"
+        },
+        "tests::domain::report.test::report_eligibility::accepts_a_report_until_exactly_48_hours_after_completion": {
+          "file": "tests/domain/report.test.ts",
+          "body_hash": "42a20afd600b54ce4714722e5ea2886e99ba8369ac97bc0cc6ea25a3cf43205a"
+        },
+        "tests::domain::report.test::report_eligibility::accepts_only_two_different_participants_and_no_duplicate": {
+          "file": "tests/domain/report.test.ts",
+          "body_hash": "9928588c28430331061deae0467a120598d6bd55fc9f1dd906705f0e7a9b07ae"
+        }
+      }
+    },
     "invariant.inv_mod_02": {
       "verifier_symbols": {
         "tests::domain::penalty.test::penalty_rules::makes_the_restriction_indefinite_at_level_five_even_while_restricted": {
@@ -933,6 +961,88 @@
         "tests::app::shutdown.test::graceful_shutdown::still_closes_sqlite_when_a_step_hangs_or_fails": {
           "file": "tests/app/shutdown.test.ts",
           "body_hash": "a641d054e64da9036f75f04af58d86a821d052819dcc7ba6bc79c86b15389e0c"
+        }
+      }
+    },
+    "operation.app::submit_and_adjudicate_report": {
+      "signatures": {
+        "src::app::penalties::recordWarning": {
+          "file": "src/app/penalties.ts",
+          "signature_hash": "6904c8d9c4d7073948e82f64b791e1068a97ab246c1ebd033b51daeca7508698"
+        },
+        "src::app::reports::reviewReport": {
+          "file": "src/app/reports.ts",
+          "signature_hash": "22ee12305e4d3fbbba1972a5ce309f00cabc50bd0bb2f694084eca424ee3eaa6"
+        },
+        "src::app::reports::submitReport": {
+          "file": "src/app/reports.ts",
+          "signature_hash": "2a57e2cb7405f971283e7709360cbb5b142c7e59efc0e5259dfa39ef65ebcf75"
+        },
+        "src::discord::report::renderReportReview": {
+          "file": "src/discord/report.ts",
+          "signature_hash": "e93bff23d1715bb75f1766c9dd51e56c0334d71327b21dfd21d3e77a86b8ecbd"
+        }
+      },
+      "verifier_symbols": {
+        "tests::app::reports.test::session_reports::applies_only_the_first_of_two_verdicts": {
+          "file": "tests/app/reports.test.ts",
+          "body_hash": "945d71972c6e45e4e35be4aa21e180b187f58a5bc0b5e0c6532455abbdf03b16"
+        },
+        "tests::app::reports.test::session_reports::keeps_a_rejected_report_without_any_penalty_or_notice": {
+          "file": "tests/app/reports.test.ts",
+          "body_hash": "3482a9698f18f8ca767f07e3bdf66d2880ecb93fed035b81319047209f0a951a"
+        },
+        "tests::app::reports.test::session_reports::only_warns_about_unclean_driving_and_keeps_the_decay_interval": {
+          "file": "tests/app/reports.test.ts",
+          "body_hash": "231f6a4824291ef479b1ebd06d301ac77c0669576b94fe2871d23426595cc306"
+        },
+        "tests::app::reports.test::session_reports::raises_the_penalty_level_for_malicious_driving_without_touching_mmr": {
+          "file": "tests/app/reports.test.ts",
+          "body_hash": "ba6637575ff896c07a88ae902e5edb0703b21d91da15bc4a3e1a5b2e9250e852"
+        },
+        "tests::app::reports.test::session_reports::sends_an_accepted_report_to_staff_and_tells_nobody_else": {
+          "file": "tests/app/reports.test.ts",
+          "body_hash": "68ccc2fd80183ce559808d1eba04db8e791e811ab53f66871ba33a97eb746efb"
+        },
+        "tests::app::reports.test::session_reports::settles_overdue_decay_before_recording_a_warning": {
+          "file": "tests/app/reports.test.ts",
+          "body_hash": "d0390871cede73bdf969edd3e54c96d67803590391f52fa6f0295d71c0699a9e"
+        },
+        "tests::discord::gateway.test::discord_gateway::posts_a_report_to_the_report_channel": {
+          "file": "tests/discord/gateway.test.ts",
+          "body_hash": "9259961e5167b070feaaae054790c606d5e32c5660f1032b718df708936d7db5"
+        },
+        "tests::discord::report.test::report_review::passes_the_verdict_on_and_replaces_the_buttons_with_the_result": {
+          "file": "tests/discord/report.test.ts",
+          "body_hash": "8a49a76637fafe7df70a004f18263f3b520feec0978c184efa55f8015e1ca4f4"
+        },
+        "tests::discord::report.test::report_review::refreshes_the_message_and_tells_staff_when_someone_else_reviewed_first": {
+          "file": "tests/discord/report.test.ts",
+          "body_hash": "e94a98f15812cd1e7558fe4ab2a1cb43d6727054b37be5baf388c4e17db51147"
+        },
+        "tests::discord::report.test::report_review::says_what_an_approval_does_for_each_category": {
+          "file": "tests/discord/report.test.ts",
+          "body_hash": "0338d537d8309293295d871307ecb50eb17ddacef378742c4ea39c7d7a5ccdf6"
+        },
+        "tests::discord::report.test::report_review::shows_staff_the_evidence_with_buttons_only_while_pending": {
+          "file": "tests/discord/report.test.ts",
+          "body_hash": "9e93c1e0f26dd8f68d936c123f828f4649c051e6b4f94a89187479a844e6c725"
+        },
+        "tests::discord::report.test::report_submit_command::explains_each_refusal": {
+          "file": "tests/discord/report.test.ts",
+          "body_hash": "367004f3563a05c40e760abe53ccd742ea6a1605c190760e12d5c1938ba8c602"
+        },
+        "tests::discord::report.test::report_submit_command::passes_the_input_on_and_confirms_only_to_the_reporter": {
+          "file": "tests/discord/report.test.ts",
+          "body_hash": "32be35f9e1fac0c85eac90b2afc3c88842c5187ee55406e5044f990db914997d"
+        },
+        "tests::domain::report.test::report_video_url::accepts_web_links_of_any_site_and_rejects_anything_else": {
+          "file": "tests/domain/report.test.ts",
+          "body_hash": "6c1beaa9add68a485b3b8e6198203e23c6ea3e4705eaf42ecc4eddb05fbd3fc0"
+        },
+        "tests::domain::report.test::report_video_url::rejects_a_link_too_long_to_show_to_staff": {
+          "file": "tests/domain/report.test.ts",
+          "body_hash": "ea39be7464337cef8e0bd66f3eb1891380267d8329b2eeed3e3d025b8c0f842d"
         }
       }
     },

@@ -49,15 +49,29 @@ export function recordViolation(
   source: ViolationSource,
   now: number,
 ): void {
-  const player = findPlayerPenalty(db, playerId);
-  if (player === undefined) {
-    throw new Error(`Player ${playerId} does not exist`);
-  }
-  // After an outage, the violation may arrive before the worker has caught up on decay.
-  const settled = applyDecay(db, player, now);
+  const settled = settlePenalty(db, playerId, now);
   const after = addPenalty(settled.state, now);
   savePenaltyChange(db, settled, after, { source, reason: null }, now);
   notifyPlayer(db, settled, after, VIOLATION_LABELS[source], now);
+}
+
+/**
+ * Warns the Player about unclean driving. The Penalty Level and its decay interval stay as they
+ * are. Call inside the transaction that approves the Report, so that it is recorded only once.
+ */
+export function recordWarning(
+  db: PaddockDatabase,
+  playerId: number,
+  sessionId: number,
+  now: number,
+): void {
+  const settled = settlePenalty(db, playerId, now);
+  savePenaltyChange(db, settled, settled.state, { source: "report_unclean", reason: null }, now);
+  const content = [
+    `⚠️ 警告: Session #${sessionId} でのReportで、意図しない不注意接触が認められました。`,
+    "Penalty Levelは変わりません。",
+  ].join("\n");
+  enqueueEffect(db, { type: "notify_user", discordUserId: settled.discordUserId, content }, now);
 }
 
 /** `/admin penalty`: replaces the Penalty Level whatever it was, and leaves an audit log entry. */
@@ -109,6 +123,15 @@ export function describeRestriction({
   return restrictedUntil === null
     ? "Queue Restriction: なし"
     : `Queue Restriction: <t:${Math.ceil(restrictedUntil / 1000)}:f> まで`;
+}
+
+/** After an outage, a violation or warning may arrive before the worker has caught up on decay. */
+function settlePenalty(db: PaddockDatabase, playerId: number, now: number): PlayerPenalty {
+  const player = findPlayerPenalty(db, playerId);
+  if (player === undefined) {
+    throw new Error(`Player ${playerId} does not exist`);
+  }
+  return applyDecay(db, player, now);
 }
 
 function applyDecay(db: PaddockDatabase, player: PlayerPenalty, now: number): PlayerPenalty {

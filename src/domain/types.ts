@@ -24,6 +24,8 @@ export type PenaltyLevel = 0 | 1 | 2 | 3 | 4 | 5;
 export const REPORT_CATEGORIES = ["malicious", "unclean"] as const;
 export type ReportCategory = (typeof REPORT_CATEGORIES)[number];
 
+export type ReportStatus = "PENDING" | "APPROVED" | "REJECTED";
+
 export const TA_SUBMISSION_STATUSES = ["PENDING", "APPROVED", "REJECTED", "REVOKED"] as const;
 export type TaSubmissionStatus = (typeof TA_SUBMISSION_STATUSES)[number];
 
