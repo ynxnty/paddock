@@ -1,5 +1,6 @@
 import pino from "pino";
 import {
+  advanceMapRotation,
   ErrorReporter,
   getPlayerStatus,
   initializeDatabase,
@@ -7,12 +8,14 @@ import {
   PanelPublisher,
   PollingWorker,
   registerPlayer,
+  runRotationAction,
   setupPanels,
   updatePlayerIgn,
 } from "./app/index.js";
 import { loadMapConfig, parseEnv } from "./config/index.js";
 import { openDatabase } from "./db/index.js";
 import {
+  createAdminRotationHandler,
   createAdminSetupHandler,
   createDiscordClient,
   createDiscordGateway,
@@ -92,6 +95,7 @@ export async function bootstrap(): Promise<void> {
           }
         },
       },
+      { name: "map rotation", run: () => advanceMapRotation(dbHandle) },
       { name: "outbox", run: () => outbox.processDue() },
     ],
     onTaskError: (name, error) => void errors.report(`Polling worker: ${name}`, error),
@@ -104,6 +108,10 @@ export async function bootstrap(): Promise<void> {
     .command(
       "admin setup",
       createAdminSetupHandler(() => setupPanels({ dbHandle, outbox })),
+    )
+    .command(
+      "admin rotation",
+      createAdminRotationHandler((action) => runRotationAction({ dbHandle, outbox }, action)),
     )
     .command(
       "register",
