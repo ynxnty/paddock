@@ -52,6 +52,12 @@ export interface SubmissionView {
   approval: VoteTally;
 }
 
+/** The MMR of a Player before and after one Session. */
+export interface MmrChange {
+  before: number;
+  after: number;
+}
+
 export interface SessionViewParticipant {
   playerId: number;
   discordUserId: string;
@@ -66,7 +72,7 @@ export interface SessionViewParticipant {
   dnfVotes: VoteTally;
   approved: boolean;
   /** Null until the Session is completed. */
-  mmr: { before: number; after: number } | null;
+  mmr: MmrChange | null;
 }
 
 /**

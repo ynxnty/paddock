@@ -111,7 +111,7 @@ courses:
 * **`REQ-PLAYER-01` 初期登録（`/register`）**：未登録の Discord ユーザーが `ign`（1〜32文字、前後空白トリム、メンション記法禁止）を指定して実行すると、Discord ID と 1:1 で **Player** を作成し、不変の連番 **Player ID**（例：`P0001` 形式）および現行 **Season** の初期レーティング（`mu = 25`, `sigma = 25/3`, `mmr = 1500`）を発行する。
 * **`REQ-PLAYER-02` IGN 変更（`/profile ign`）**：登録済み **Player** は自身の **IGN** を後から変更できる。他 **Player** との **IGN** 重複は禁止しない。
 * **`REQ-PLAYER-03` ステータス確認（`/status [user]`）**：公開 Embed で対象 **Player** の7項目（Discord 表示名 / **IGN** / **Player ID** / 現在 **MMR** / 最高 **MMR** / 前回レース日時 / 勝利数［1位獲得数］）を表示する。将来のランクマッチ導入に向け、DB にはランク Tier を追加可能な構造を維持する。
-* **`REQ-PLAYER-04` セッション履歴（`/session history [user]`）**：対象 **Player** が参加した完了済み（`COMPLETED`）**Session** の直近最大5件を、Embed＋ステートレスページ送りボタンで表示する。各ページにセッションID・コース・日時・最終順位表（順位・**Player ID**・**IGN**・Discord ID/メンション・**MMR** 増減）を記載する。
+* **`REQ-PLAYER-04` セッション履歴（`/session history [user]`）**：対象 **Player** が参加した完了済み（`COMPLETED`）**Session** の直近最大5件を、Embed＋ステートレスページ送りボタンで表示する。各ページにセッションID・コース・日時・最終順位表（順位・**Player ID**・**IGN**・Discord ID/メンション・**MMR** 増減）を記載する。結果は `/status` と同じく全員に表示し、ページ送りは誰でも操作できる。**DNF** は順位の代わりに「DNF」と表示し、最後に並べる。
 * **`INV-PLAYER-01` 識別子の永続性とBAN回避防止**：**Player** レコードは `discord_user_id` で一意かつ永続保持され、Discord サーバーからの脱退・再参加を行っても既存の **Player ID**・**MMR**・**Penalty Level**・**Queue Restriction** を引き継ぐ。
 * **`INV-PLAYER-02` 処罰情報の非公開性**：公開コマンド `/status` には **Penalty Level**・**Queue Restriction**・**Queue Cooldown** の情報を一切表示しない。
 

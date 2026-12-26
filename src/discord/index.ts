@@ -26,6 +26,10 @@ export {
   InteractionRouter,
   type InteractionRouterOptions,
 } from "./router.js";
+export {
+  createHistoryPageHandler,
+  createSessionHistoryHandler,
+} from "./sessionHistory.js";
 export { renderSessionMessage } from "./sessionMessage.js";
 export {
   createCancelVoteHandler,

@@ -28,6 +28,7 @@ export {
 } from "./players.js";
 export type {
   DiscordGateway,
+  MmrChange,
   PanelCourse,
   PanelView,
   RankedCourse,
@@ -37,6 +38,13 @@ export type {
 } from "./ports.js";
 export { advanceMapRotation, type RotationReport, runRotationAction } from "./rotation.js";
 export type { ParticipationDenial } from "./sessionActions.js";
+export {
+  findSessionHistory,
+  type HistoryEntry,
+  type HistoryPage,
+  type SessionHistoryResult,
+  turnHistoryPage,
+} from "./sessionHistory.js";
 export {
   advanceSessions,
   type CourseVoteResult,
